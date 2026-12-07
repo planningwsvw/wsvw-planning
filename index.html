@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WSVW Jaarkalender</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <img src="img/logo.jpg" alt="WSVW Racing Team" style="height:90px;width:auto;margin-bottom:10px;border-radius:8px">
+      <p style="margin-top:4px">WV Wolphaartsdijk · Jaarkalender</p>
+    </div>
+    <div id="login-stap-email">
+      <div class="field-group">
+        <label class="field-label">E-mailadres</label>
+        <input class="field-input" type="email" id="login-email" placeholder="naam@email.nl" autocomplete="email">
+      </div>
+      <button class="btn-login" id="login-knop-code" onclick="vraagCodeAan()">Stuur mij een inlogcode</button>
+    </div>
+    <div id="login-stap-code" class="hidden">
+      <p style="font-size:13px;margin:0 0 12px">We hebben een e-mail gestuurd naar <b id="login-code-email"></b>.
+        Klik op de link in die mail, of vul hieronder de code in.</p>
+      <div class="field-group">
+        <label class="field-label">Code uit de e-mail</label>
+        <input class="field-input" type="text" id="login-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456">
+      </div>
+      <button class="btn-login" onclick="controleerCode()">Inloggen</button>
+      <p style="font-size:12px;margin:10px 0 0"><a href="#" onclick="toonLoginStap('email');return false">Ander e-mailadres of nieuwe code</a></p>
+    </div>
+    <div id="login-stap-laden" class="hidden"><p style="text-align:center">Gegevens laden…</p></div>
+    <div id="login-error" class="error-box hidden"></div>
+    <div id="inactive-msg" class="inactive-box hidden">
+      Voor dit account is geen actief profiel gevonden. Neem contact op met de jeugdcommissie.<br><br>
+      <a href="mailto:jeugd@wsvw.com?subject=Toegang%20WSVW%20planningtool">📧 Mail de jeugdcommissie</a>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="main-screen">
+  <div class="test-banner">Testversie met verzonnen gegevens. Aanwezigheid en beschikbaarheid van trainers worden opgeslagen; andere wijzigingen nog niet (die verdwijnen als je de pagina ververst).</div>
+  <div id="opslag-melding" class="opslag-melding"></div>
+  <div class="topbar">
+    <div class="topbar-brand"><img src="img/logo.jpg" alt="WSVW" style="height:38px;width:auto;border-radius:4px;margin-right:6px"> WSVW Jaarkalender</div>
+    <div class="topbar-right">
+      <span class="topbar-user" id="topbar-user"></span>
+      <select class="role-switch-select" id="topbar-role-select" onchange="switchRole(this.value)" title="Wissel van gebruikersrol"></select>
+      <button class="btn-logout" onclick="doLogout()">Uitloggen</button>
+    </div>
+  </div>
+  <div class="nav-bar" id="nav-bar"></div>
+  <div class="content">
+
+    <!-- KALENDER -->
+    <div class="page" id="page-kalender">
+      <div class="cal-toolbar">
+        <button class="cal-nav-btn" onclick="prevMonth()">&#8592;</button>
+        <div style="position:relative">
+          <button class="cal-month-btn" id="cal-month-btn" onclick="toggleMonthPicker()"></button>
+          <div id="month-picker" class="month-picker-dropdown hidden"></div>
+        </div>
+        <button class="cal-nav-btn" onclick="nextMonth()">&#8594;</button>
+        <select class="team-filter" id="cal-team-sel" onchange="renderCalendar()"></select>
+      </div>
+      <div class="legend" id="cal-legend"></div>
+      <div id="cal-month1"></div>
+      <div id="cal-month2"></div>
+    </div>
+
+    <!-- GEBRUIKERS -->
+    <div class="page" id="page-gebruikers">
+      <div class="section-header">
+        <span class="section-title">Gebruikers</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="text" id="user-search" placeholder="🔍 Zoek op naam..." style="padding:6px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font);width:160px" oninput="renderUsers()">
+          <input type="text" id="user-search-lid" placeholder="🔍 Zoek op lidnr..." style="padding:6px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font);width:140px" oninput="renderUsers()">
+          <select id="user-search-rol" style="padding:6px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font);width:168px" onchange="renderUsers()">
+            <option value="">🎭 Alle rollen</option>
+            <option value="Basis admin">Basis admin</option>
+            <option value="Technische commissie">Technische commissie</option>
+            <option value="Jeugdcommissaris">Jeugdcommissaris</option>
+            <option value="Teammanager">Teammanager</option>
+            <option value="Trainer">Trainer</option>
+            <option value="Teamlid">Teamlid</option>
+            <option value="Ouder">Ouder</option>
+            <option value="Materiaalbeheerder">Materiaalbeheerder</option>
+            <option value="Haventeam">Haventeam</option>
+          </select>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showDeactivated()" id="btn-deactivated">Gedeactiveerde gebruikers</button>
+          <label class="btn btn-secondary" id="btn-import-users" style="font-size:12px;cursor:pointer;margin:0" title="Importeer gebruikers vanuit Excel">
+            ⬆ Importeer Excel
+            <input type="file" id="user-import-input" accept=".xlsx,.xls" style="display:none" onchange="importUsersExcel(this)">
+          </label>
+          <button id="btn-template-users" class="btn btn-secondary" style="font-size:12px" onclick="downloadUserTemplate()" title="Download invultemplate voor import">⬇ Template</button>
+          <button id="btn-add-user" class="btn-add" onclick="openUserForm()">+ Gebruiker toevoegen</button>
+        </div>
+      </div>
+      <div id="deactivated-wrap" class="card hidden" style="margin-bottom:12px;border:1px solid var(--red-light)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-weight:600;color:var(--red)">Gedeactiveerde gebruikers</span>
+          <button class="btn btn-secondary" style="font-size:11px" onclick="hideDeactivated()">Sluiten</button>
+        </div>
+        <div class="table-wrap"><table class="data-table" id="deact-table">
+          <thead><tr><th>Naam</th><th>E-mail</th><th>Rol</th><th>Inactief sinds</th><th>Acties</th></tr></thead>
+          <tbody id="deact-tbody"></tbody>
+        </table></div>
+      </div>
+      <div id="user-form-wrap" class="card hidden">
+        <div class="card-title" id="user-form-title">Nieuwe gebruiker</div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Primaire rol</label>
+            <select id="fu-role" onchange="updateRoleFields()">
+              <option value="Teamlid">Teamlid</option>
+              <option value="Ouder">Ouder</option>
+              <option value="Teammanager">Teammanager</option>
+              <option value="Technische commissie">Technische commissie</option>
+              <option value="Trainer">Trainer</option>
+              <option value="Materiaalbeheerder">Materiaalbeheerder</option>
+              <option value="Haventeam">Haventeam</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Extra rollen (meerdere mogelijk)</label>
+            <div id="fu-extra-roles" style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 0">
+              <label style="font-size:13px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="fu-xr-ouder" value="Ouder"> Ouder</label>
+              <label style="font-size:13px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="fu-xr-tm" value="Teammanager"> Teammanager</label>
+              <label style="font-size:13px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="fu-xr-tl" value="Teamlid"> Teamlid</label>
+              <label style="font-size:13px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="fu-xr-tc" value="Technische commissie"> Technische commissie</label>
+              <label style="font-size:13px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="fu-xr-jc" value="Jeugdcommissaris"> Jeugdcommissaris</label>
+              <label style="font-size:13px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="fu-xr-trainer" value="Trainer" onchange="updateRoleFields()"> Trainer</label>
+            </div>
+          </div>
+          <div class="form-field" id="fu-kwalificatie-wrap" style="display:none">
+            <label>Trainer kwalificatie</label>
+            <select id="fu-kwalificatie">
+              <option value="">— Selecteer kwalificatie —</option>
+              <option value="niveau2">Trainer/instructeur niveau 2</option>
+              <option value="niveau3">TrainerCoach/instructeur niveau 3</option>
+              <option value="niveau4">TrainerCoach/instructeur niveau 4</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field"><label>Team (primair)</label><select id="fu-team"></select></div>
+          <div class="form-field"><label>Extra teams (Ctrl/Cmd voor meerdere)</label>
+            <select id="fu-extra-teams" multiple style="height:60px;width:100%;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;padding:3px"></select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field"><label>Naam (max 30)</label><input id="fu-name" maxlength="30" placeholder="Volledige naam"></div>
+          <div class="form-field"><label>E-mailadres (max 30)</label><input id="fu-email" maxlength="30" placeholder="naam@email.nl"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field"><label>Wachtwoord (max 30)</label><input id="fu-pass" maxlength="30" value="Welkom-wsvw"></div>
+          <div class="form-field" style="display:flex;align-items:flex-start;padding-top:20px">
+            <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input type="checkbox" id="fu-require-contact" onchange="updateContactFields()">
+              Contactpersoon verplicht
+            </label>
+          </div>
+        </div>
+        <div id="fu-contact-fields">
+          <div class="form-grid">
+            <div class="form-field"><label>Naam contactpersoon (max 30)</label><input id="fu-contact" maxlength="30"></div>
+            <div class="form-field"><label>Telefoon contactpersoon (max 30)</label><input id="fu-phone" maxlength="30" placeholder="06-..."></div>
+          </div>
+        </div>
+        <div id="fu-lidnummer-wrap" style="display:none">
+          <div class="form-grid cols-3">
+            <div class="form-field">
+              <label>Type lidmaatschap</label>
+              <select id="fu-lid-type" onchange="updateLidnummerFields()">
+                <option value="jeugd">Jeugdlidmaatschap</option>
+                <option value="ouder">Sr. lidmaatschap / Ouder</option>
+                <option value="geen">Geen lid (0000)</option>
+              </select>
+            </div>
+            <div class="form-field" id="fu-lid-num-wrap">
+              <label>Lidmaatschapsnummer (max 6 cijfers)</label>
+              <input id="fu-lid-num" maxlength="6" pattern="[0-9]*" placeholder="bijv. 123456">
+            </div>
+          </div>
+        </div>
+        <div id="fu-bootpartner-wrap" style="display:none">
+          <div class="form-field">
+            <label>Bootpartner (tweemansboot) – koppel de vaste bootpartner uit hetzelfde team</label>
+            <select id="fu-bootpartner" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+              <option value="">— Geen bootpartner —</option>
+            </select>
+          </div>
+        </div>
+        <div id="ouder-koppel-wrap" class="hidden">
+          <div class="form-field"><label>Koppel aan teamlid(en) als ouder – selecteer meerdere met Ctrl/Cmd</label>
+            <select id="fu-linked" multiple style="height:80px"></select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="closeUserForm()">Annuleren</button>
+          <button class="btn btn-primary" onclick="saveUser()">Opslaan</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Naam</th><th>E-mail</th><th>Rol</th><th>Team</th><th>Contactpersoon</th><th>Status</th><th>Acties</th></tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEAMS -->
+    <div class="page" id="page-teams">
+      <div class="section-header">
+        <span class="section-title">Teams</span>
+        <button class="btn-add" onclick="openTeamForm()">+ Team toevoegen</button>
+      </div>
+      <div id="team-form-wrap" class="card hidden">
+        <div class="card-title" id="team-form-title">Team invoeren</div>
+        <div class="form-grid">
+          <div class="form-field"><label>Teamnaam (max 20 karakters)</label><input id="ft-name" maxlength="20" placeholder="Teamnaam"></div>
+          <div class="form-field">
+            <label>Boottype</label>
+            <select id="ft-boottype">
+              <option value="eenmans">Éénmansboot (1 teamlid per boot)</option>
+              <option value="tweemans">Tweemansboot (2 teamleden per boot)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="closeTeamForm()">Annuleren</button>
+          <button class="btn btn-primary" onclick="saveTeam()">Opslaan</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table" id="teams-table-el">
+            <thead><tr><th>Kleur</th><th>Teamnaam</th><th>Boottype</th><th>Leden</th><th>Teammanager(s)</th><th>Acties</th></tr></thead>
+            <tbody id="teams-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVITEITEN -->
+    <div class="page" id="page-activiteiten">
+      <div class="section-header">
+        <span class="section-title">Activiteiten</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="act-filter-team" style="padding:6px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font);min-width:140px" onchange="renderActivities()">
+            <option value="">🏆 Alle teams</option>
+          </select>
+          <input type="date" id="act-filter-van" title="Datum van" style="padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)" onchange="renderActivities()">
+          <span style="font-size:12px;color:var(--gray-500);align-self:center">t/m</span>
+          <input type="date" id="act-filter-tot" title="Datum tot" style="padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)" onchange="renderActivities()">
+          <button class="btn btn-secondary" style="font-size:12px" onclick="clearActFilters()" title="Wis filters">✕ Wis</button>
+          <button id="btn-toon-verleden" class="btn btn-secondary" style="font-size:12px" onclick="toggleActVerleden()" title="Toon of verberg activiteiten in het verleden">🕐 Toon verleden</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="downloadActTemplate()">⬇ Excel template</button>
+          <label class="btn btn-secondary" style="font-size:12px;cursor:pointer;margin:0" title="Importeer activiteiten uit Excel">
+            📁 Upload Excel
+            <input type="file" id="act-upload-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="importActExcel(this)">
+          </label>
+          <button id="btn-pdf-export" class="btn btn-secondary" style="font-size:12px;display:none" onclick="openPdfModal()" title="Exporteer aanwezigheidsoverzicht als PDF">📄 Exporteer PDF</button>
+          <button class="btn-add" onclick="openActForm()">+ Activiteit toevoegen</button>
+        </div>
+      </div>
+      <div id="act-form-wrap" class="card hidden">
+        <div class="card-title">Activiteit toevoegen</div>
+        <div style="background:var(--amber-light);border:1px solid #ffd43b;border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--amber);flex:1">
+            <input type="checkbox" id="fa-geen-verrekening" onchange="updateVerrekeningStyle()">
+            <span>Geen verrekening — deze activiteit wordt <u>niet</u> financieel verrekend met de deelnemers</span>
+          </label>
+          <span id="fa-verrekening-badge" style="font-size:11px;font-weight:600;padding:3px 10px;border-radius:10px;background:var(--green-light);color:var(--green)">Verrekening actief</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-field"><label>Team</label><select id="fa-team"></select></div>
+          <div class="form-field">
+            <label>Type</label>
+            <select id="fa-type" onchange="toggleRibTonnetjesVisibility()">
+              <option value="training">Training</option>
+              <option value="wedstrijd">Wedstrijd 🏁</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid cols-3">
+          <div class="form-field"><label>Startdatum</label><input type="date" id="fa-startdate"></div>
+          <div class="form-field"><label>Eindatum (leeg = ééndag)</label><input type="date" id="fa-enddate"></div>
+          <div class="form-field"><label>Starttijd</label><input type="time" id="fa-starttime" value="10:00"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field"><label>Eindtijd</label><input type="time" id="fa-endtime" value="12:00"></div>
+          <div class="form-field"><label>Omschrijving</label><input id="fa-name" placeholder="bijv. Training zaterdag" maxlength="40"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Locatie (default: WSVW)</label>
+            <input id="fa-loc" value="WSVW" maxlength="40" oninput="updateFaRibType()" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+            <div id="fa-rib-type-wrap" style="display:none;margin-top:8px">
+              <label style="font-size:12px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:4px">Rib type nodig</label>
+              <select id="fa-rib-type" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+                <option value="zonder_trailer">Rib zonder trailer</option>
+                <option value="met_trailer">Rib met trailer</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-field" id="fa-trainer-wrap">
+            <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer;font-size:13px">
+              <input type="checkbox" id="fa-trainer-nodig" checked onchange="toggleTrainerNodigForm('fa')">
+              <span style="font-weight:600">Trainer nodig</span>
+              <span id="fa-trainer-nodig-badge" style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--green-light);color:var(--green)">Trainer vereist</span>
+            </label>
+            <div id="fa-trainer-select-wrap">
+            <label>Trainers koppelen <span style="font-size:11px;color:var(--gray-500)">(alleen beschikbare trainers)</span></label>
+            <div id="fa-trainer-day-row" style="display:none;margin-bottom:6px;font-size:12px;color:var(--gray-700)">
+              Dag:&nbsp;
+              <select id="fa-trainer-day-sel" style="font-size:12px;padding:3px 6px;border:1px solid var(--gray-300);border-radius:4px" onchange="onTrainerDayChange('fa')"></select>
+            </div>
+            <div class="trainer-multi-wrap">
+              <input class="trainer-search-input" id="fa-trainer-search" placeholder="🔍 Zoek trainer op naam..." oninput="filterTrainerOptions('fa')">
+              <div class="trainer-option-list" id="fa-trainer-options"></div>
+            </div>
+            <div class="trainer-selected-tags" id="fa-trainer-tags"></div>
+            </div><!-- /fa-trainer-select-wrap -->
+          </div>
+        </div>
+        <div class="form-grid full">
+          <div class="form-field" style="padding:6px 0">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+              <input type="checkbox" id="fa-rib-tonnetjes" onchange="updateRibTonnetjesLabel()">
+              <span id="rib-tonnetjes-label">Rib gebruik als tonnetjesboot</span>
+            </label>
+          </div>
+        </div>
+        <div id="rib-form-wrap">
+          <div class="form-grid">
+            <div class="form-field">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-bottom:6px">
+                <input type="checkbox" id="fa-geen-rib-nodig" onchange="toggleGeenRibNodig()">
+                <span style="font-weight:600;color:var(--amber)">Geen rib nodig</span>
+                <span style="font-size:11px;color:var(--gray-500)">(overschrijft standaard rib-verplichting)</span>
+              </label>
+            </div>
+          </div>
+          <div id="fa-rib-details-wrap">
+            <div class="form-grid">
+              <div class="form-field"><label>Rib heen – verantwoordelijke</label><input id="fa-rib-heen" maxlength="30" placeholder="Naam teamlid"></div>
+              <div class="form-field"><label>Rib terug – verantwoordelijke</label><input id="fa-rib-terug" maxlength="30" placeholder="Naam teamlid"></div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="closeActForm()">Annuleren</button>
+          <button class="btn btn-primary" onclick="saveActivity()">Opslaan</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table" id="act-table-el">
+            <thead><tr><th>Datum</th><th>Team</th><th>Type</th><th>Activiteit</th><th>Tijdstip</th><th>Locatie</th><th>Trainer</th>
+      <th>Aanwezig</th><th style="white-space:nowrap">Afwezig</th><th>??</th><th>Rib</th><th>Acties</th></tr></thead>
+            <tbody id="act-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRAINER INZET -->
+    <div class="page" id="page-trainerinzet">
+      <div class="section-header">
+        <span class="section-title">🏅 Trainer inzet</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="ti-team-sel" style="padding:6px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)" onchange="renderTrainerInzet()">
+            <option value="all">Alle teams</option>
+          </select>
+          <input type="date" id="ti-filter-van" style="padding:5px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)" onchange="renderTrainerInzet()" title="Datum van">
+          <span style="font-size:11px;color:var(--gray-500);align-self:center">t/m</span>
+          <input type="date" id="ti-filter-tot" style="padding:5px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)" onchange="renderTrainerInzet()" title="Datum tot">
+          <button class="btn btn-secondary" style="font-size:11px;padding:4px 8px" onclick="clearTiFilters()">✕ Wis</button>
+          <!-- View-knoppen -->
+          <button id="ti-btn-inzet"  class="btn btn-primary"    style="font-size:12px" onclick="switchTiView('inzet')">📋 Trainer inzet</button>
+          <button id="ti-btn-bezet"  class="btn btn-secondary"  style="font-size:12px" onclick="switchTiView('bezet')">✅ Ingepland (bezet)</button>
+          <button id="ti-btn-verleden" class="btn btn-secondary" style="font-size:12px" onclick="switchTiView('verleden')">🕐 Mijn inzet – verleden</button>
+        </div>
+      </div>
+      <!-- Komende & huidige activiteiten -->
+      <div id="ti-view-inzet">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title" style="margin-bottom:10px">Activiteiten – aankomend / huidig seizoen</div>
+        <div id="ti-upcoming"></div>
+      </div>
+      </div>
+      <!-- Bezet – aankomende activiteiten waar trainer gekoppeld is -->
+      <div id="ti-view-bezet" style="display:none">
+      <div class="card" id="ti-bezet-card" style="margin-bottom:16px;border:1px solid var(--green-light)">
+        <div class="card-title" style="margin-bottom:10px;color:var(--green)">✅ Mijn ingeplande activiteiten (bezet)</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px">
+          <thead>
+            <tr style="background:var(--green-light)">
+              <th style="padding:6px 10px;text-align:left">Datum</th>
+              <th style="padding:6px 10px;text-align:left">Team</th>
+              <th style="padding:6px 10px;text-align:left">Activiteit</th>
+              <th style="padding:6px 10px;text-align:left">Type</th>
+              <th style="padding:6px 10px;text-align:left">Tijd</th>
+              <th style="padding:6px 10px;text-align:left">Locatie</th>
+            </tr>
+          </thead>
+          <tbody id="ti-bezet-tbody"></tbody>
+        </table>
+        <div id="ti-bezet-empty" style="color:var(--gray-500);font-size:13px;padding:12px 0">Geen aankomende activiteiten ingepland.</div>
+      </div>
+      </div><!-- end ti-view-bezet -->
+      <!-- Verleden activiteiten (trainer only) -->
+      <div id="ti-view-verleden" style="display:none">
+      <div class="card" id="ti-past-card">
+        <div class="card-title" style="margin-bottom:10px">Mijn inzet – verleden activiteiten</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px">
+          <thead>
+            <tr style="background:var(--navy-pale)">
+              <th style="padding:6px 10px;text-align:left">Datum</th>
+              <th style="padding:6px 10px;text-align:left">Team</th>
+              <th style="padding:6px 10px;text-align:left">Activiteit</th>
+              <th style="padding:6px 10px;text-align:left">Type</th>
+              <th style="padding:6px 10px;text-align:left">Tijd</th>
+              <th style="padding:6px 10px;text-align:left">Locatie</th>
+            </tr>
+          </thead>
+          <tbody id="ti-past-tbody"></tbody>
+        </table>
+        <div id="ti-past-empty" style="color:var(--gray-500);font-size:13px;padding:12px 0">Geen verleden activiteiten gevonden.</div>
+      </div>
+      </div><!-- end ti-view-verleden -->
+    </div>
+
+    <!-- PDF EXPORT MODAL -->
+    <div id="pdf-modal" class="overlay hidden" onclick="closePdfModal(event)">
+      <div class="modal-box" style="max-width:460px" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <span class="modal-title">📄 Exporteer aanwezigheidsoverzicht</span>
+          <button class="modal-close" onclick="closePdfModal()">×</button>
+        </div>
+        <div style="padding:16px">
+          <div class="form-field" style="margin-bottom:12px">
+            <label>Team</label>
+            <select id="pdf-team-sel" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"></select>
+          </div>
+          <div style="display:flex;gap:10px;margin-bottom:12px">
+            <div class="form-field" style="flex:1">
+              <label>Periode van</label>
+              <input type="date" id="pdf-van" style="width:100%;padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+            </div>
+            <div class="form-field" style="flex:1">
+              <label>Tot en met</label>
+              <input type="date" id="pdf-tot" style="width:100%;padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;padding-top:8px;border-top:1px solid var(--gray-200)">
+            <button class="btn btn-secondary" onclick="closePdfModal()">Annuleren</button>
+            <button class="btn btn-primary" onclick="generatePdf()">📄 Genereer PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ══════════════ RIBS & TRAILERS TAB ══════════════ -->
+    <div class="page" id="page-ribs">
+      <div class="section-header">
+        <span class="section-title">🚤 Ribs &amp; Trailers</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="ribs-mgr-btns">
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showRibView('beheer')" id="rib-btn-beheer">📋 Beheertabel</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showRibView('beschikbaar')" id="rib-btn-beschikbaar">📊 Beschikbaarheid</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showRibView('toewijzing')" id="rib-btn-toewijzing">🔗 Toewijzingen</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="showRibView('shortlist')" id="rib-btn-shortlist">⚠️ Wacht op Rib</button>
+          <button class="btn btn-secondary" style="font-size:12px" id="rib-btn-mbact" onclick="showRibView('mbact')">🚣 Overige rib inzet</button>
+          <span style="display:none" id="mb-export-btns">
+            <button class="btn btn-secondary" style="font-size:12px" onclick="exportMbActXlsx()">⬇ Excel</button>
+            <button class="btn btn-secondary" style="font-size:12px" onclick="exportMbActPdf()">⬇ PDF</button>
+          </span>
+        </div>
+      </div>
+
+      <!-- Beheertabel -->
+      <div id="rib-view-beheer">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:13px;font-weight:600;color:var(--navy)">Beheertabel Ribs &amp; Trailers</span>
+          <button id="rib-add-btn" class="btn-add" style="font-size:12px" onclick="openRibForm()">+ Rib toevoegen</button>
+        </div>
+        <div id="rib-beheer-table"></div>
+      </div>
+
+      <!-- Rib Inzet Kalender -->
+      <div id="rib-view-beschikbaar" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+          <span style="font-size:13px;font-weight:600;color:var(--navy)">📅 Rib Inzet Kalender</span>
+          <button onclick="ribCalPrev()" class="btn btn-secondary" style="font-size:12px;padding:4px 10px">◀</button>
+          <span id="rib-cal-label" style="font-size:13px;font-weight:600;min-width:110px;text-align:center"></span>
+          <button onclick="ribCalNext()" class="btn btn-secondary" style="font-size:12px;padding:4px 10px">▶</button>
+          <button onclick="ribCalToday()" class="btn btn-secondary" style="font-size:12px">Vandaag</button>
+          <label id="rib-herzien-btn" style="display:none">
+            <input type="checkbox" id="rib-herzien-toggle" onchange="renderRibBeschikbaar()">
+            <span style="font-size:12px;color:var(--amber);font-weight:600">🔧 Herzien toewijzing verleden</span>
+          </label>
+        </div>
+        <div id="rib-beschikbaar-table" style="overflow-x:auto"></div>
+      </div>
+
+      <!-- Toewijzingsoverzicht -->
+      <div id="rib-view-toewijzing" style="display:none">
+        <div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:10px">Overzicht: Ribs en gekoppelde activiteiten</div>
+        <div id="rib-toewijzing-table"></div>
+      </div>
+
+      <!-- Shortlist: activiteiten zonder rib -->
+      <div id="rib-view-shortlist" style="display:none">
+        <div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:10px">⚠️ Activiteiten met ribgebruik maar zonder toegewezen Rib</div>
+        <div id="rib-shortlist-table"></div>
+      </div>
+
+      <!-- MB Activiteiten -->
+      <div id="rib-view-mbact" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:13px;font-weight:600;color:var(--navy)">🚣 Overige rib inzet</span>
+          <button class="btn-add" style="font-size:12px" onclick="openMbActForm()">+ Activiteit toevoegen</button>
+        </div>
+        <div id="mb-act-table"></div>
+      </div>
+    </div>
+
+    <!-- RIB FORM MODAL -->
+    <div id="rib-form-modal" class="overlay hidden" onclick="closeRibForm(event)">
+      <div class="modal-box" style="max-width:480px" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <span class="modal-title" id="rib-form-title">Rib toevoegen</span>
+          <button class="modal-close" onclick="closeRibForm()">×</button>
+        </div>
+        <div style="padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="form-field"><label>Bootnummer</label><input id="rf-nummer" type="number" style="width:100%;padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"></div>
+          <div class="form-field"><label>Bootnaam</label><input id="rf-naam" style="width:100%;padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"></div>
+          <div class="form-field"><label>Boottype</label><input id="rf-type" style="width:100%;padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"></div>
+          <div class="form-field"><label>Motor</label><input id="rf-motor" style="width:100%;padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"></div>
+          <div class="form-field"><label>Vermogen</label><input id="rf-vermogen" style="width:100%;padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"></div>
+          <div class="form-field"><label>Wegtrailer</label>
+            <select id="rf-wegtrailer" style="width:100%;padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+              <option value="">—</option><option value="ja">Ja</option><option value="nee">Nee</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--gray-200)">
+          <button class="btn btn-secondary" onclick="closeRibForm()">Annuleren</button>
+          <button class="btn btn-primary" onclick="saveRibForm()">Opslaan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MB ACTIVITEIT FORM MODAL -->
+    <div id="mb-act-modal" class="overlay hidden" onclick="closeMbActForm(event)" style="background:rgba(0,0,0,0.6)">
+      <div class="modal-box" style="max-width:520px" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <span class="modal-title" id="mb-act-modal-title">Activiteit toevoegen</span>
+          <button class="modal-close" onclick="closeMbActForm()">×</button>
+        </div>
+        <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Label</label>
+              <select id="mba-label" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+                <option value="wsvw-JC">WSVW – JC</option>
+                <option value="wsvw-WC">WSVW – WC</option>
+                <option value="wsvw-HC">WSVW – HC</option>
+                <option value="wsvw-Bestuur">WSVW – Bestuur</option>
+                <option value="extern-JC">Extern – JC</option>
+                <option value="extern-WC">Extern – WC</option>
+                <option value="extern-HC">Extern – HC</option>
+                <option value="extern-Bestuur">Extern – Bestuur</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Omschrijving</label>
+              <input id="mba-name" maxlength="40" placeholder="Naam activiteit">
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-field"><label>Startdatum</label><input type="date" id="mba-startdate" onchange="refreshMbaRibPicks()"></div>
+            <div class="form-field"><label>Einddatum (leeg = ééndag)</label><input type="date" id="mba-enddate" onchange="refreshMbaRibPicks()"></div>
+          </div>
+          <div class="form-field">
+            <label>Locatie <span style="color:var(--red)">*</span> <span style="font-size:11px;color:var(--gray-500)">(verplicht, max 40 tekens)</span></label>
+            <input id="mba-locatie" maxlength="40" placeholder="Naam locatie">
+          </div>
+          <div class="form-field">
+            <label>Contactpersoon <span style="color:var(--red)">*</span> <span style="font-size:11px;color:var(--gray-500)">(verplicht, max 30 tekens)</span></label>
+            <input id="mba-contact" maxlength="30" placeholder="Naam contactpersoon">
+          </div>
+          <div class="form-grid">
+            <div class="form-field"><label>E-mailadres</label><input id="mba-email" maxlength="60" placeholder="optioneel" type="email"></div>
+            <div class="form-field"><label>Telefoonnummer</label><input id="mba-telefoon" maxlength="20" placeholder="optioneel" type="tel"></div>
+          </div>
+          <div class="form-field">
+            <label>Gekoppelde ribs</label>
+            <div id="mba-rib-picks" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"></div>
+          </div>
+        </div>
+        <div style="padding:12px 20px;border-top:1px solid var(--gray-200);display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn btn-secondary" onclick="closeMbActForm()">Annuleren</button>
+          <button class="btn btn-primary" onclick="saveMbAct()">Opslaan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MB ACTIVITEIT INFO MODAL (kalender popup) -->
+    <div id="mb-act-info-modal" class="overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')" style="background:rgba(0,0,0,0.6)">
+      <div class="modal-box" style="max-width:420px" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <span class="modal-title" id="mbai-title"></span>
+          <button class="modal-close" onclick="document.getElementById('mb-act-info-modal').classList.add('hidden')">×</button>
+        </div>
+        <div style="padding:16px 20px;font-size:13px;line-height:1.9" id="mbai-body"></div>
+        <div style="padding:10px 20px;border-top:1px solid var(--gray-200);display:flex;justify-content:flex-end;gap:8px">
+          <button id="mbai-edit-btn" class="btn btn-secondary" style="font-size:12px;display:none" onclick="openMbActFormFromInfo()">✏ Bewerken</button>
+          <button class="btn btn-primary" style="font-size:12px" onclick="document.getElementById('mb-act-info-modal').classList.add('hidden')">Sluiten</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIB ASSIGN MODAL -->
+    <div id="rib-assign-modal" class="overlay hidden" onclick="closeRibAssign(event)" style="background:rgba(0,0,0,0.6)">
+      <div class="modal-box" style="max-width:600px;max-height:85vh;display:flex;flex-direction:column" onclick="event.stopPropagation()">
+        <div class="modal-header" style="flex-shrink:0">
+          <span class="modal-title" id="rib-assign-title">Rib koppelen aan activiteit</span>
+          <button class="modal-close" onclick="closeRibAssign()">×</button>
+        </div>
+        <!-- Filters -->
+        <div style="padding:10px 16px;background:#f8f9fa;border-bottom:1px solid var(--gray-200);flex-shrink:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="rib-assign-filter-team" style="padding:5px 8px;border:1px solid var(--gray-300);border-radius:4px;font-size:12px;font-family:var(--font)" onchange="renderRibAssignBody()">
+            <option value="">🏆 Alle teams</option>
+          </select>
+          <input type="date" id="rib-assign-filter-van" style="padding:4px 7px;border:1px solid var(--gray-300);border-radius:4px;font-size:12px;font-family:var(--font)" onchange="renderRibAssignBody()" title="Datum van">
+          <span style="font-size:11px;color:var(--gray-500)">t/m</span>
+          <input type="date" id="rib-assign-filter-tot" style="padding:4px 7px;border:1px solid var(--gray-300);border-radius:4px;font-size:12px;font-family:var(--font)" onchange="renderRibAssignBody()" title="Datum tot">
+          <button class="btn btn-secondary" style="font-size:11px;padding:3px 8px" onclick="clearRibAssignFilters()">✕ Wis</button>
+        </div>
+        <div style="padding:12px 16px;overflow-y:auto;flex:1" id="rib-assign-body"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--gray-200);flex-shrink:0">
+          <button class="btn btn-secondary" onclick="closeRibAssign()">Sluiten</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFIEL -->
+    <div class="page" id="page-profiel">
+      <div class="section-title" style="margin-bottom:14px">Mijn profiel</div>
+      <!-- JA-overzicht voor Teamlid / Ouder – rendered dynamically -->
+      <div id="ja-overzicht-wrap" style="display:none;margin-bottom:20px">
+        <div class="card" style="border:1px solid var(--green-light)">
+          <div class="card-title" style="color:var(--green);margin-bottom:10px">✅ Activiteiten waarop ik aanwezig ben</div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px">
+            <thead><tr style="background:var(--green-light)">
+              <th style="padding:6px 10px;text-align:left">Datum</th>
+              <th style="padding:6px 10px;text-align:left">Activiteit</th>
+              <th style="padding:6px 10px;text-align:left">Team</th>
+              <th style="padding:6px 10px;text-align:left">Tijd</th>
+              <th style="padding:6px 10px;text-align:left">Locatie</th>
+              <th style="padding:6px 10px;text-align:left" id="ja-ov-child-col"></th>
+            </tr></thead>
+            <tbody id="ja-overzicht-tbody"></tbody>
+          </table>
+          <div id="ja-overzicht-empty" style="color:var(--gray-500);font-size:13px;padding:12px 0;display:none">Geen activiteiten met aanwezigheid Ja gevonden.</div>
+        </div>
+      </div>
+      <div class="card" style="max-width:460px">
+        <div class="form-grid full">
+          <div class="form-field"><label>Naam</label><input id="pp-name" maxlength="30"></div>
+        </div>
+        <div class="form-grid full">
+          <div class="form-field"><label>E-mailadres</label><input id="pp-email" maxlength="30"></div>
+        </div>
+        <div class="form-grid full">
+          <div class="form-field"><label>Nieuw wachtwoord (hoofdlettergevoelig, leeg = niet wijzigen)</label><input type="password" id="pp-pass" maxlength="30" placeholder="Nieuw wachtwoord" autocomplete="new-password"></div>
+        </div>
+        <div id="pp-contact-section">
+          <div class="form-grid">
+            <div class="form-field"><label>Naam contactpersoon</label><input id="pp-contact" maxlength="30"></div>
+            <div class="form-field"><label>Telefoon contactpersoon</label><input id="pp-phone" maxlength="30"></div>
+          </div>
+        </div>
+        <div class="form-grid full" style="margin-top:10px">
+          <div class="form-field">
+            <label>Agenda voorkeur</label>
+            <select id="pp-agenda-pref" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+              <option value="">— Geen agenda-export —</option>
+              <option value="ios">🍎 Apple Agenda (iOS / macOS)</option>
+              <option value="google">📱 Google Agenda (Android)</option>
+              <option value="outlook">💼 Outlook / Windows Agenda</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="saveProfile()">Opslaan</button></div>
+        <div id="profile-saved" class="hidden mt-12" style="font-size:12px;color:var(--green)">✓ Profiel opgeslagen</div>
+      </div>
+
+      <!-- Agenda export card – shown for Teamlid, Ouder, Trainer -->
+      <div id="agenda-export-card" style="display:none;max-width:560px;margin-top:16px">
+        <div class="card" style="border:1px solid #C3D8F5">
+          <div class="card-title" style="color:var(--navy);margin-bottom:4px">📅 Agenda exporteren</div>
+          <p style="font-size:12px;color:var(--gray-700);margin:0 0 14px">Download een <strong>.ics bestand</strong> en importeer het in je agenda-app. Kies opnieuw na een wijziging in de tool om een bijgewerkt bestand te downloaden.</p>
+          <div id="agenda-export-btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
+          <div id="agenda-import-instructions" style="font-size:11px;color:var(--gray-600);background:var(--gray-50);border-radius:6px;padding:10px 12px;line-height:1.6"></div>
+        </div>
+      </div>
+
+      <!-- JA-overzicht voor Teamlid / Ouder – altijd zichtbaar, onder profielkaart -->
+      <div id="ja-overzicht-wrap" style="display:none;margin-top:20px">
+        <div class="card" style="border:1px solid var(--green-light)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <div class="card-title" style="color:var(--green);margin:0">✅ Activiteiten waarop ik aanwezig ben</div>
+            <button class="btn btn-secondary" style="font-size:11px;padding:3px 10px" id="ja-ov-verleden-btn" onclick="toggleJaOverzichtVerleden()">📜 Toon verleden</button>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px">
+            <thead><tr style="background:var(--green-light)">
+              <th style="padding:6px 10px;text-align:left">Datum</th>
+              <th style="padding:6px 10px;text-align:left">Activiteit</th>
+              <th style="padding:6px 10px;text-align:left">Team</th>
+              <th style="padding:6px 10px;text-align:left">Tijd</th>
+              <th style="padding:6px 10px;text-align:left">Locatie</th>
+              <th style="padding:6px 10px;text-align:left" id="ja-ov-child-col"></th>
+            </tr></thead>
+            <tbody id="ja-overzicht-tbody"></tbody>
+          </table>
+          <div id="ja-overzicht-empty" style="color:var(--gray-500);font-size:13px;padding:12px 0;display:none">Geen (aankomende) activiteiten met aanwezigheid Ja gevonden.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINANCIEEL -->
+    <div class="page" id="page-financieel">
+      <!-- Tarieven (alleen Basis admin + JC) -->
+      <div id="fin-rates-section" class="hidden">
+        <div class="section-header" style="margin-bottom:8px">
+          <span class="section-title">Tarieven</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <label style="font-size:12px;color:var(--gray-700);margin:0">Ingangsdatum:</label>
+            <input type="date" id="rate-ingangsdatum" style="padding:5px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)" title="Tarieven gelden voor alle activiteiten vanaf deze datum">
+            <button class="btn btn-secondary" onclick="showRateHistory()">Tariefontwikkeling</button>
+            <button class="btn-add" onclick="saveRates()">Tarieven opslaan</button>
+          </div>
+        </div>
+        <div class="rate-card">
+          <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.4px">⛵ Éénmansboot</div>
+          <div class="rate-grid">
+            <div class="rate-field"><label>Activiteit op de haven (WSVW)</label><input class="rate-input" id="rate-eenmans-haven" type="number" step="0.01" min="0" value="21.00"></div>
+            <div class="rate-field"><label>Activiteit buiten de haven</label><input class="rate-input" id="rate-eenmans-buiten" type="number" step="0.01" min="0" value="17.50"></div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--navy);margin:12px 0 8px;text-transform:uppercase;letter-spacing:0.4px">⛵⛵ Tweemansboot</div>
+          <div class="rate-grid">
+            <div class="rate-field"><label>Activiteit op de haven (WSVW)</label><input class="rate-input" id="rate-tweemans-haven" type="number" step="0.01" min="0" value="15.75"></div>
+            <div class="rate-field"><label>Activiteit buiten de haven</label><input class="rate-input" id="rate-tweemans-buiten" type="number" step="0.01" min="0" value="13.25"></div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--navy);margin:12px 0 8px;text-transform:uppercase;letter-spacing:0.4px">Gedeeld tarief</div>
+          <div class="rate-grid">
+            <div class="rate-field"><label>Rib gebruik als tonnetjesboot</label><input class="rate-input" id="rate-rib" type="number" step="0.01" min="0" value="10.00"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Month navigation -->
+      <div class="cal-toolbar" style="margin-bottom:12px">
+        <button class="cal-nav-btn" onclick="finPrevMonth()">&#8592;</button>
+        <div style="position:relative">
+          <button class="cal-month-btn" id="fin-month-btn" onclick="toggleFinMonthPicker()"></button>
+          <div id="fin-month-picker" class="month-picker-dropdown hidden"></div>
+        </div>
+        <button class="cal-nav-btn" onclick="finNextMonth()">&#8594;</button>
+        <select class="team-filter" id="fin-team-sel" onchange="renderFinancial()"></select>
+        <span id="fin-export-btns" style="display:none;margin-left:8px;display:flex;gap:6px">
+          <button class="btn btn-secondary" style="font-size:12px" onclick="exportFinXlsx()">⬇ Excel</button>
+          <button class="btn btn-secondary" style="font-size:12px" onclick="exportFinPdf()">⬇ PDF</button>
+        </span>
+      </div>
+      <!-- Matrix output -->
+      <div id="fin-output"></div>
+    </div>
+
+    <!-- FACTUREREN -->
+    <div class="page" id="page-factureren">
+      <div class="section-header" style="margin-bottom:12px">
+        <span class="section-title">Facturatie overzicht</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <select class="team-filter" id="fac-team-sel" onchange="renderFactureren()"></select>
+          <span id="fac-export-btns" style="display:none;gap:6px">
+            <button class="btn btn-secondary" style="font-size:12px" onclick="exportFacXlsx()">⬇ Excel</button>
+            <button class="btn btn-secondary" style="font-size:12px" onclick="exportFacPdf()">⬇ PDF</button>
+          </span>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--gray-500);margin-bottom:8px">Selecteer één of meerdere maanden (standaard: vorige maand)</div>
+      <div class="fac-month-bar" id="fac-month-bar"></div>
+      <div id="fac-output"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== ACTIVITY EDIT POPUP ===== -->
+<div id="act-edit-modal" style="position:fixed;z-index:1100;display:none;background:#fff;border:1px solid var(--gray-300);border-radius:var(--radius-md);box-shadow:0 8px 32px rgba(0,0,0,0.18);padding:18px;min-width:360px;max-width:520px;max-height:80vh;overflow-y:auto" onclick="event.stopPropagation()">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <span style="font-weight:600;font-size:14px" id="act-edit-modal-title">Activiteit wijzigen</span>
+    <button class="modal-close" onclick="closeActEditModal()">&#215;</button>
+  </div>
+  <div style="background:var(--amber-light);border:1px solid #ffd43b;border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px">
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:500;color:var(--amber);flex:1">
+      <input type="checkbox" id="em-geen-verrekening" onchange="updateEditVerrekeningStyle()">
+      <span>Geen verrekening</span>
+    </label>
+    <span id="em-verrekening-badge" style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--green-light);color:var(--green)">Verrekening actief</span>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+    <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Team</label><select id="em-team" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"></select></div>
+    <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Type</label><select id="em-type" onchange="toggleEditRibTonnetjes()" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"><option value="training">Training</option><option value="wedstrijd">Wedstrijd 🏁</option></select></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+    <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Startdatum</label><input type="date" id="em-startdate" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)"></div>
+    <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Einddatum</label><input type="date" id="em-enddate" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)"></div>
+    <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Van</label><input type="time" id="em-starttime" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+    <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Tot</label><input type="time" id="em-endtime" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)"></div>
+    <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Omschrijving</label><input id="em-name" maxlength="40" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+    <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Locatie</label><input id="em-loc" maxlength="40" oninput="updateEmRibType()" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+      <div id="em-rib-type-wrap" style="display:none;margin-top:6px"><label style="font-size:11px;font-weight:600;color:var(--gray-700)">Rib type nodig</label><select id="em-rib-type" style="width:100%;padding:5px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font);margin-top:3px"><option value="zonder_trailer">Rib zonder trailer</option><option value="met_trailer">Rib met trailer</option></select></div>
+    </div>
+    <div>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;margin-bottom:6px">
+        <input type="checkbox" id="em-trainer-nodig" checked onchange="toggleTrainerNodigForm('em')">
+        <span style="font-weight:600">Trainer nodig</span>
+        <span id="em-trainer-nodig-badge" style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;background:var(--green-light);color:var(--green)">Vereist</span>
+      </label>
+      <div id="em-trainer-select-wrap">
+        <label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Trainers koppelen</label>
+        <div class="trainer-multi-wrap">
+          <input class="trainer-search-input" id="em-trainer-search" placeholder="🔍 Zoek trainer op naam..." oninput="filterTrainerOptions('em')">
+          <div class="trainer-option-list" id="em-trainer-options"></div>
+        </div>
+        <div class="trainer-selected-tags" id="em-trainer-tags"></div>
+      </div>
+    </div>
+  </div>
+  <div id="em-rib-tonnetjes-wrap" style="margin-bottom:8px">
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px">
+      <input type="checkbox" id="em-rib-tonnetjes"> Rib gebruik als tonnetjesboot
+    </label>
+  </div>
+  <div id="em-rib-heen-wrap" style="margin-bottom:8px">
+    <div style="margin-bottom:6px">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:600;color:var(--amber)">
+        <input type="checkbox" id="em-geen-rib-nodig" onchange="var w=document.getElementById('em-rib-details-inner');if(w)w.style.display=this.checked?'none':''">
+        Geen rib nodig (overschrijft standaard)
+      </label>
+    </div>
+    <div id="em-rib-details-inner">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Rib heen – verantwoordelijke</label>
+        <input id="em-rib-heen" maxlength="30" placeholder="Naam teamlid" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)"></div>
+      <div><label style="font-size:11px;font-weight:600;color:var(--gray-700);display:block;margin-bottom:3px">Rib terug – verantwoordelijke</label>
+        <input id="em-rib-terug" maxlength="30" placeholder="Naam teamlid" style="width:100%;padding:6px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)"></div>
+    </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;border-top:1px solid var(--gray-200);padding-top:12px">
+    <button class="btn btn-secondary" onclick="closeActEditModal()">Annuleren</button>
+    <button class="btn btn-primary" onclick="saveActEdit()">Opslaan</button>
+  </div>
+</div>
+<div id="act-edit-overlay" style="display:none;position:fixed;inset:0;z-index:1099;background:rgba(0,0,0,0.15)" onclick="closeActEditModal()"></div>
+
+<!-- ===== RATE HISTORY MODAL ===== -->
+<div id="rate-history-modal" class="overlay hidden" onclick="document.getElementById('rate-history-modal').classList.add('hidden')">
+  <div class="modal" style="max-width:520px" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">Tariefontwikkeling</div>
+      <button class="modal-close" onclick="document.getElementById('rate-history-modal').classList.add('hidden')">&#215;</button>
+    </div>
+    <div id="rate-history-list"></div>
+  </div>
+</div>
+
+<!-- ===== FIN RATE OVERRIDE MODAL (TM) ===== -->
+<div id="fin-override-modal" class="overlay hidden" onclick="closeFINModal(event)">
+  <div class="modal" style="max-width:400px" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="fin-modal-title">Tarieven aanpassen</div>
+      <button class="modal-close" onclick="closeFINModal()">&#215;</button>
+    </div>
+    <div style="font-size:12px;color:var(--gray-500);margin-bottom:14px" id="fin-modal-sub"></div>
+    <div class="form-grid full">
+      <div class="form-field"><label id="fin-ov-haven-label">Training op de haven (€)</label><input type="number" id="fin-ov-haven" step="0.01" min="0" style="width:100%"></div>
+    </div>
+    <div class="form-grid full">
+      <div class="form-field"><label id="fin-ov-buiten-label">Training buiten de haven (€)</label><input type="number" id="fin-ov-buiten" step="0.01" min="0" style="width:100%"></div>
+    </div>
+    <div class="form-grid full">
+      <div class="form-field"><label>Rib gebruik als tonnetjesboot (€)</label><input type="number" id="fin-ov-rib" step="0.01" min="0" style="width:100%"></div>
+    </div>
+    <div style="background:var(--amber-light);border:1px solid #ffd43b;border-radius:var(--radius-sm);padding:9px;font-size:12px;color:var(--amber);margin:12px 0">
+      ℹ️ Deze tarieven gelden alleen voor deze activiteit en overschrijven de standaardtarieven.
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeFINModal()">Annuleren</button>
+      <button class="btn btn-danger" onclick="resetFINOverride()">Reset naar standaard</button>
+      <button class="btn btn-primary" onclick="saveFINOverride()">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ACTIVITY MODAL ===== -->
+<div id="act-modal" class="overlay hidden" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-title"></div>
+        <div style="margin-top:4px" id="modal-type-badge"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">&#215;</button>
+    </div>
+    <div class="modal-meta" id="modal-meta"></div>
+
+    <!-- Rib section -->
+    <!-- Gast-teamlid toevoegen (Teammanager only) -->
+    <div id="modal-guest-section" style="display:none;padding:12px 0 8px;border-top:1px solid var(--gray-200);margin-top:8px">
+      <div style="font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Gast-teamleden</div>
+      <div id="modal-guest-list" style="margin-bottom:8px"></div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <select id="modal-guest-sel" style="flex:1;padding:5px 8px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:12px;font-family:var(--font)">
+          <option value="">+ Teamlid als gast toevoegen...</option>
+        </select>
+        <button class="btn btn-primary" style="font-size:11px;padding:5px 10px" onclick="addGuestToAct()">Toevoegen</button>
+      </div>
+    </div>
+    <div id="modal-rib-section" class="hidden">
+      <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.4px">Rib transport</div>
+      <div class="rib-row">
+        <span class="rib-label">Rib heen</span>
+        <span class="rib-value"><input class="rib-input" id="modal-rib-heen" placeholder="Naam teamlid..." maxlength="30" oninput="saveRib()" readonly></span>
+        <span class="rib-indicator" id="rib-heen-ind"></span>
+      </div>
+      <div class="rib-row">
+        <span class="rib-label">Rib terug</span>
+        <span class="rib-value"><input class="rib-input" id="modal-rib-terug" placeholder="Naam teamlid..." maxlength="30" oninput="saveRib()" readonly></span>
+        <span class="rib-indicator" id="rib-terug-ind"></span>
+      </div>
+      <div class="divider"></div>
+    </div>
+
+    <!-- Members list -->
+    <div id="modal-members-section">
+      <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.4px">Aanwezigheid</div>
+      <div id="modal-members"></div>
+    </div>
+
+    <!-- Own attendance (dynamically filled for single member or multiple children) -->
+    <div id="modal-own-att" class="hidden">
+      <div class="divider"></div>
+      <div id="modal-own-att-rows"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== VERPLAATS MODAL ===== -->
+<div id="move-modal" class="overlay hidden" onclick="closeMoveModal(event)">
+  <div class="modal" style="max-width:340px" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">Teamlid verplaatsen</div>
+      <button class="modal-close" onclick="closeMoveModal()">&#215;</button>
+    </div>
+    <div style="font-size:13px;color:var(--gray-700);margin-bottom:12px" id="move-user-label"></div>
+    <div class="form-field">
+      <label>Verplaatsen naar team</label>
+      <select id="move-team-sel" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)"></select>
+    </div>
+    <div class="form-field" style="margin-top:10px">
+      <label>Datum van verplaatsing</label>
+      <input type="date" id="move-date" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+      <div style="font-size:11px;color:var(--gray-500);margin-top:3px">Historische activiteiten vóór deze datum blijven gekoppeld aan het huidige team.</div>
+    </div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn btn-secondary" onclick="closeMoveModal()">Annuleren</button>
+      <button class="btn btn-primary" onclick="confirmMove()">Verplaatsen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BEVESTIG MODAL ===== -->
+<div id="confirm-modal" class="overlay hidden" onclick="closeConfirmModal()">
+  <div class="modal" style="max-width:320px" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="confirm-title">Bevestigen</div>
+      <button class="modal-close" onclick="closeConfirmModal()">&#215;</button>
+    </div>
+    <div style="font-size:13px;color:var(--gray-700);margin-bottom:16px;line-height:1.5" id="confirm-text"></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeConfirmModal()">Annuleren</button>
+      <button class="btn btn-primary" id="confirm-ok-btn">Bevestigen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TEAMMANAGER MODAL ===== -->
+<div id="tm-modal" class="overlay hidden" onclick="closeTMModal(event)">
+  <div class="modal" style="max-width:460px" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="tm-modal-title">Teammanager toewijzen</div>
+        <div style="font-size:12px;color:var(--gray-500);margin-top:2px" id="tm-modal-team"></div>
+      </div>
+      <button class="modal-close" onclick="closeTMModal()">&#215;</button>
+    </div>
+
+    <!-- Tab toggle -->
+    <div style="display:flex;gap:0;border:1px solid var(--gray-300);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:16px">
+      <button id="tm-tab-existing" onclick="switchTMTab('existing')"
+        style="flex:1;padding:8px;font-size:13px;font-weight:500;font-family:var(--font);border:none;cursor:pointer;background:var(--navy);color:#fff">
+        Bestaande gebruiker
+      </button>
+      <button id="tm-tab-new" onclick="switchTMTab('new')"
+        style="flex:1;padding:8px;font-size:13px;font-weight:500;font-family:var(--font);border:none;cursor:pointer;background:var(--gray-100);color:var(--gray-700)">
+        Nieuwe gebruiker aanmaken
+      </button>
+    </div>
+
+    <!-- Panel: bestaande gebruiker -->
+    <div id="tm-panel-existing">
+      <p style="font-size:13px;color:var(--gray-700);margin-bottom:10px">
+        Selecteer een actieve gebruiker om als Teammanager aan te wijzen voor dit team.
+        De geselecteerde gebruiker krijgt automatisch de rol <strong>Teammanager</strong> en wordt gekoppeld aan dit team.
+      </p>
+      <div class="form-field" style="margin-bottom:14px">
+        <label>Gebruiker selecteren</label>
+        <select id="tm-user-sel" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font)">
+          <option value="">— Kies een gebruiker —</option>
+        </select>
+      </div>
+      <div id="tm-existing-preview" class="hidden" style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.7"></div>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn btn-secondary" onclick="closeTMModal()">Annuleren</button>
+        <button class="btn btn-primary" onclick="saveTMExisting()">Toewijzen als Teammanager</button>
+      </div>
+    </div>
+
+    <!-- Panel: nieuwe gebruiker -->
+    <div id="tm-panel-new" class="hidden">
+      <p style="font-size:13px;color:var(--gray-700);margin-bottom:12px">
+        Maak een nieuwe gebruiker aan met de rol Teammanager. Deze wordt direct gekoppeld aan het geselecteerde team.
+      </p>
+      <div class="form-grid">
+        <div class="form-field"><label>Naam (max 30)</label><input id="tm-name" maxlength="30" placeholder="Volledige naam"></div>
+        <div class="form-field"><label>E-mailadres (max 30)</label><input id="tm-email" maxlength="30" placeholder="naam@email.nl"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-field"><label>Wachtwoord (max 30)</label><input id="tm-pass" maxlength="30" value="Welkom-wsvw"></div>
+        <div class="form-field"><label>Naam contactpersoon (max 30)</label><input id="tm-contact" maxlength="30"></div>
+      </div>
+      <div class="form-grid full">
+        <div class="form-field"><label>Telefoon contactpersoon (max 30)</label><input id="tm-phone" maxlength="30" placeholder="06-..."></div>
+      </div>
+      <div style="background:var(--navy-pale);border:1px solid #b8d0eb;border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;color:var(--navy);margin-bottom:12px">
+        ℹ️ De nieuwe gebruiker ontvangt het initiële wachtwoord en kan dit zelf aanpassen na inloggen.
+      </div>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn btn-secondary" onclick="closeTMModal()">Annuleren</button>
+        <button class="btn btn-primary" onclick="saveTMNew()">Aanmaken &amp; toewijzen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DATA & LOGIC ===== -->
+
+<!-- Externe bibliotheken -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<!-- Onderdelen van de tool (volgorde is belangrijk) -->
+<script src="js/config.js"></script>
+<script src="js/gegevens.js"></script>
+<script src="js/basis.js"></script>
+<script src="js/helpers.js"></script>
+<script src="js/login.js"></script>
+<script src="js/rollen.js"></script>
+<script src="js/kalender.js"></script>
+<script src="js/activiteit-venster.js"></script>
+<script src="js/gebruikers.js"></script>
+<script src="js/teams.js"></script>
+<script src="js/teammanagers.js"></script>
+<script src="js/activiteiten.js"></script>
+<script src="js/profiel.js"></script>
+<script src="js/tabellen.js"></script>
+<script src="js/financieel.js"></script>
+<script src="js/factureren.js"></script>
+<script src="js/excel-activiteiten.js"></script>
+<script src="js/trainer-keuze.js"></script>
+<script src="js/trainer-inzet.js"></script>
+<script src="js/excel-gebruikers.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>
