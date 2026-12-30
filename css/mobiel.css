@@ -1,0 +1,98 @@
+/* =====================================================================
+   MOBIEL: aanpassingen voor telefoons (schermen tot 700 px breed).
+   Wordt na app.css geladen. Op een computer verandert hierdoor niets.
+   "!important" staat er waar de schermen zelf vaste stijlen meegeven.
+   ===================================================================== */
+
+/* Lijst met komende activiteiten (js/kalender-lijst.js) */
+.kal-weergave { display: none; }
+.lijst-maand { font-size: 13px; font-weight: 600; color: var(--gray-700); margin: 18px 0 8px; }
+.lijst-kaart { background: var(--white); border: 1px solid var(--gray-200); border-left: 5px solid var(--navy); border-radius: var(--radius-md); margin-bottom: 10px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.lijst-kop { display: flex; gap: 12px; width: 100%; padding: 12px; background: none; border: 0; text-align: left; font-family: var(--font); color: var(--gray-900); cursor: pointer; }
+.lijst-datum { flex: 0 0 42px; text-align: center; color: var(--navy); font-size: 12px; line-height: 1.3; }
+.lijst-datum b { display: block; font-size: 22px; line-height: 1.1; }
+.lijst-info { flex: 1; min-width: 0; }
+.lijst-naam { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.lijst-sub { display: block; font-size: 13px; color: var(--gray-700); margin-top: 2px; }
+.lijst-telling { display: flex; gap: 6px; margin-top: 6px; }
+.lijst-telling .att-mini-pill { font-size: 12px; padding: 2px 8px; }
+.lijst-aanw { padding: 0 12px 12px; }
+.lijst-kind { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.lijst-aanw + .lijst-aanw { border-top: 1px solid var(--gray-100); padding-top: 10px; }
+.lijst-aanw .att-btns { margin-top: 0; }
+.lijst-leeg { padding: 24px 12px; text-align: center; color: var(--gray-700); }
+.lijst-meer { width: 100%; }
+
+@media (max-width: 700px) {
+  /* --- Balk bovenaan en menu --- */
+  .topbar { padding: 0 10px; gap: 8px; }
+  .topbar-naam, .topbar-user { display: none; }
+  .topbar-right { min-width: 0; gap: 8px; }
+  .role-switch-select { min-width: 0; max-width: 190px; text-overflow: ellipsis; }
+  .btn-logout { flex-shrink: 0; }
+  .test-banner { font-size: 11px; padding: 4px 10px; }
+  .nav-bar { padding: 0 4px; -webkit-overflow-scrolling: touch;
+    /* schaduw aan de rand laat zien dat er nog meer tabs zijn */
+    background: linear-gradient(to right, #fff 30%, transparent) left / 40px 100% no-repeat local,
+      linear-gradient(to left, #fff 30%, transparent) right / 40px 100% no-repeat local,
+      linear-gradient(to right, rgba(0,30,70,.28), transparent) left / 14px 100% no-repeat scroll,
+      linear-gradient(to left, rgba(0,30,70,.28), transparent) right / 14px 100% no-repeat scroll, #fff; }
+  .nav-tab { padding: 14px 12px; }
+
+  /* --- Pagina blijft binnen het scherm --- */
+  .content { padding: 12px; min-width: 0; }
+  .section-header { flex-direction: column; align-items: stretch; gap: 10px; }
+  .section-header > div { flex-wrap: wrap; }
+  .cal-toolbar { gap: 8px; }
+  #rib-beheer-table, #rib-toewijzing-table, #rib-shortlist-table, #mb-act-table, #fin-output, #fac-output { overflow-x: auto; }
+  .table-wrap .data-table { min-width: 620px; }
+  .card { padding: 12px; }
+
+  /* --- Knoppen groot genoeg voor een vinger --- */
+  .btn, .btn-add, .btn-logout, .btn-login, .att-btn, .btn-pdf, .btn-xlsx, .role-switch-select, .team-filter, .ti-avail-btn, .fac-month-chip, .mp-month { min-height: 44px; }
+  .btn, .btn-add { font-size: 13px !important; padding: 8px 12px !important; }
+  label.btn { display: inline-flex; align-items: center; }
+  .cal-nav-btn, .modal-close { width: 44px; height: 44px; flex-shrink: 0; padding: 0; }
+  .modal-close { font-size: 26px; margin: -8px -8px 0 0; }
+  .mp-year-nav button { min-width: 44px; min-height: 44px; }
+  .act-chip { padding: 6px 4px; }
+  td .btn + .btn { margin-left: 10px; }
+
+  /* --- Invoervelden: vanaf 16 px zoomt een iPhone niet in --- */
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; min-height: 44px; max-width: 100%; }
+  input[type=checkbox], input[type=radio] { width: 20px; height: 20px; }
+  .role-switch-select { font-size: 16px !important; }
+
+  /* --- Vensters --- */
+  .overlay { padding: 10px; }
+  .modal { padding: 16px; }
+  .modal, .modal-box { max-height: 92vh; max-height: 92dvh; }
+  #act-edit-modal { left: 10px !important; right: 10px !important; top: 10px !important; width: auto !important; min-width: 0 !important; max-width: none !important; max-height: 94vh !important; max-height: calc(100dvh - 20px) !important; }
+  .rib-row { flex-wrap: wrap; }
+  .rib-value { flex-basis: 150px; }
+
+  /* Aanwezigheid per teamlid: naam boven, knoppen over de volle breedte eronder */
+  .member-row { flex-wrap: wrap; gap: 4px 8px; padding: 8px 0; }
+  .member-row .rij-knoppen { display: flex !important; flex-basis: 100%; gap: 8px !important; margin-left: 0 !important; }
+  .member-row .rij-knoppen button { flex: 1; min-height: 44px; font-size: 14px !important; }
+  .att-btn { font-size: 14px; }
+
+  /* --- Trainer inzet: kaartje in plaats van zes kolommen --- */
+  .ti-row { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 10px; }
+
+  /* --- Kalender: lijst of maand --- */
+  .kal-weergave { display: flex; border: 1px solid var(--navy); border-radius: var(--radius-sm); overflow: hidden; width: 100%; }
+  .kal-weergave button { flex: 1; min-height: 44px; border: 0; background: var(--white); color: var(--navy); font: 600 14px var(--font); cursor: pointer; }
+  .kal-weergave button[aria-pressed=true] { background: var(--navy); color: var(--white); }
+  #page-kalender.toont-lijst #cal-month1, #page-kalender.toont-lijst #cal-month2,
+  #page-kalender.toont-lijst .cal-nav-btn, #page-kalender.toont-lijst #cal-month-btn, #page-kalender.toont-lijst #cal-legend { display: none; }
+  #page-kalender.toont-lijst .team-filter { width: 100%; }
+  #page-kalender:not(.toont-lijst) #kal-lijst { display: none; }
+}
+@media (min-width: 701px) { #kal-lijst { display: none; } }
+@media (max-width: 700px) {
+  /* Formulieren met drie kolommen: twee naast elkaar, en velden nooit breder dan hun kolom */
+  [style*="grid-template-columns:1fr 1fr 1fr"] { grid-template-columns: 1fr 1fr !important; }
+  [style*="display:grid"] > * { min-width: 0; }
+  [style*="display:grid"] input[type=date], [style*="display:grid"] input[type=time] { min-width: 0; padding-left: 6px !important; padding-right: 4px !important; }
+}
