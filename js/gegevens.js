@@ -33,10 +33,26 @@ function persoonNr(uuid) {
 
 function tijd(t) { return t ? String(t).slice(0, 5) : ''; }
 
-async function haal(tabel, kolommen) {
-  var res = await sb.from(tabel).select(kolommen || '*');
-  if (res.error) throw new Error(tabel + ': ' + res.error.message);
-  return res.data || [];
+// Supabase geeft per keer een beperkt aantal rijen terug (standaard 1000). Daarom
+// halen we een tabel in delen op, in vaste volgorde, tot alles binnen is.
+var VOLGORDE = {
+  extra_rollen: ['profiel_id', 'rol'], team_managers: ['profiel_id', 'team_id'], ouder_kind: ['ouder_id', 'kind_id'],
+  aanwezigheid: ['activiteit_id', 'profiel_id'], activiteit_trainers: ['activiteit_id', 'trainer_id'],
+  trainer_beschikbaarheid: ['trainer_id', 'activiteit_id']
+};
+
+async function haal(tabel) {
+  var rijen = [], totaal = null;
+  do {
+    var vraag = sb.from(tabel).select('*', { count: 'exact' });
+    (VOLGORDE[tabel] || ['id']).forEach(function (k) { vraag = vraag.order(k); });
+    var res = await vraag.range(rijen.length, rijen.length + 999);
+    if (res.error) throw new Error(tabel + ': ' + res.error.message);
+    if (!res.data.length) break;
+    rijen = rijen.concat(res.data);
+    totaal = res.count;
+  } while (rijen.length < totaal);
+  return rijen;
 }
 
 async function laadGegevens() {
