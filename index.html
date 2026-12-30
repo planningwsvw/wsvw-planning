@@ -6,6 +6,7 @@
 <title>WSVW Jaarkalender</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/mobiel.css">
 </head>
 <body>
 
@@ -47,7 +48,7 @@
   <div class="test-banner">Testversie met verzonnen gegevens. Aanwezigheid en beschikbaarheid van trainers worden opgeslagen; andere wijzigingen nog niet (die verdwijnen als je de pagina ververst).</div>
   <div id="opslag-melding" class="opslag-melding"></div>
   <div class="topbar">
-    <div class="topbar-brand"><img src="img/logo.jpg" alt="WSVW" style="height:38px;width:auto;border-radius:4px;margin-right:6px"> WSVW Jaarkalender</div>
+    <div class="topbar-brand"><img src="img/logo.jpg" alt="WSVW" style="height:38px;width:auto;border-radius:4px;margin-right:6px"> <b class="topbar-naam" style="font-weight:inherit">WSVW Jaarkalender</b></div>
     <div class="topbar-right">
       <span class="topbar-user" id="topbar-user"></span>
       <select class="role-switch-select" id="topbar-role-select" onchange="switchRole(this.value)" title="Wissel van gebruikersrol"></select>
@@ -60,6 +61,10 @@
     <!-- KALENDER -->
     <div class="page" id="page-kalender">
       <div class="cal-toolbar">
+        <div class="kal-weergave">
+          <button id="kal-knop-lijst" onclick="kiesKalWeergave('lijst')">Lijst</button>
+          <button id="kal-knop-maand" onclick="kiesKalWeergave('maand')">Maand</button>
+        </div>
         <button class="cal-nav-btn" onclick="prevMonth()">&#8592;</button>
         <div style="position:relative">
           <button class="cal-month-btn" id="cal-month-btn" onclick="toggleMonthPicker()"></button>
@@ -69,6 +74,7 @@
         <select class="team-filter" id="cal-team-sel" onchange="renderCalendar()"></select>
       </div>
       <div class="legend" id="cal-legend"></div>
+      <div id="kal-lijst"></div>
       <div id="cal-month1"></div>
       <div id="cal-month2"></div>
     </div>
@@ -402,7 +408,7 @@
       <div id="ti-view-bezet" style="display:none">
       <div class="card" id="ti-bezet-card" style="margin-bottom:16px;border:1px solid var(--green-light)">
         <div class="card-title" style="margin-bottom:10px;color:var(--green)">✅ Mijn ingeplande activiteiten (bezet)</div>
-        <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <div class="table-wrap"><table style="width:100%;border-collapse:collapse;font-size:12px">
           <thead>
             <tr style="background:var(--green-light)">
               <th style="padding:6px 10px;text-align:left">Datum</th>
@@ -414,7 +420,7 @@
             </tr>
           </thead>
           <tbody id="ti-bezet-tbody"></tbody>
-        </table>
+        </table></div>
         <div id="ti-bezet-empty" style="color:var(--gray-500);font-size:13px;padding:12px 0">Geen aankomende activiteiten ingepland.</div>
       </div>
       </div><!-- end ti-view-bezet -->
@@ -422,7 +428,7 @@
       <div id="ti-view-verleden" style="display:none">
       <div class="card" id="ti-past-card">
         <div class="card-title" style="margin-bottom:10px">Mijn inzet – verleden activiteiten</div>
-        <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <div class="table-wrap"><table style="width:100%;border-collapse:collapse;font-size:12px">
           <thead>
             <tr style="background:var(--navy-pale)">
               <th style="padding:6px 10px;text-align:left">Datum</th>
@@ -434,7 +440,7 @@
             </tr>
           </thead>
           <tbody id="ti-past-tbody"></tbody>
-        </table>
+        </table></div>
         <div id="ti-past-empty" style="color:var(--gray-500);font-size:13px;padding:12px 0">Geen verleden activiteiten gevonden.</div>
       </div>
       </div><!-- end ti-view-verleden -->
@@ -662,7 +668,7 @@
       <div id="ja-overzicht-wrap" style="display:none;margin-bottom:20px">
         <div class="card" style="border:1px solid var(--green-light)">
           <div class="card-title" style="color:var(--green);margin-bottom:10px">✅ Activiteiten waarop ik aanwezig ben</div>
-          <table style="width:100%;border-collapse:collapse;font-size:12px">
+          <div class="table-wrap"><table style="width:100%;border-collapse:collapse;font-size:12px">
             <thead><tr style="background:var(--green-light)">
               <th style="padding:6px 10px;text-align:left">Datum</th>
               <th style="padding:6px 10px;text-align:left">Activiteit</th>
@@ -672,7 +678,7 @@
               <th style="padding:6px 10px;text-align:left" id="ja-ov-child-col"></th>
             </tr></thead>
             <tbody id="ja-overzicht-tbody"></tbody>
-          </table>
+          </table></div>
           <div id="ja-overzicht-empty" style="color:var(--gray-500);font-size:13px;padding:12px 0;display:none">Geen activiteiten met aanwezigheid Ja gevonden.</div>
         </div>
       </div>
@@ -724,7 +730,7 @@
             <div class="card-title" style="color:var(--green);margin:0">✅ Activiteiten waarop ik aanwezig ben</div>
             <button class="btn btn-secondary" style="font-size:11px;padding:3px 10px" id="ja-ov-verleden-btn" onclick="toggleJaOverzichtVerleden()">📜 Toon verleden</button>
           </div>
-          <table style="width:100%;border-collapse:collapse;font-size:12px">
+          <div class="table-wrap"><table style="width:100%;border-collapse:collapse;font-size:12px">
             <thead><tr style="background:var(--green-light)">
               <th style="padding:6px 10px;text-align:left">Datum</th>
               <th style="padding:6px 10px;text-align:left">Activiteit</th>
@@ -734,7 +740,7 @@
               <th style="padding:6px 10px;text-align:left" id="ja-ov-child-col"></th>
             </tr></thead>
             <tbody id="ja-overzicht-tbody"></tbody>
-          </table>
+          </table></div>
           <div id="ja-overzicht-empty" style="color:var(--gray-500);font-size:13px;padding:12px 0;display:none">Geen (aankomende) activiteiten met aanwezigheid Ja gevonden.</div>
         </div>
       </div>
@@ -1096,6 +1102,7 @@
 <script src="js/login.js"></script>
 <script src="js/rollen.js"></script>
 <script src="js/kalender.js"></script>
+<script src="js/kalender-lijst.js"></script>
 <script src="js/activiteit-venster.js"></script>
 <script src="js/gebruikers.js"></script>
 <script src="js/teams.js"></script>

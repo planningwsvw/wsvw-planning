@@ -8,7 +8,7 @@ Gebaseerd op de mockup van Arjan Rijnaard (v36, mei 2026).
 | Onderdeel | Waar | Wat |
 | --- | --- | --- |
 | Website | deze map (`index.html`, `css/`, `js/`, `img/`) | Wat gebruikers zien. Gewone HTML en JavaScript, geen bouwstap nodig. |
-| Database en inloggen | Supabase, project in organisatie "WSVW Jeugd" (account jeugd@wsvw.com) | Alle gegevens, inloggen met e-mailcode, rechten per rol. |
+| Database en inloggen | Supabase, project in organisatie "WSVW Jeugd" (account jeugd@wsvw.com) | Alle gegevens, inloggen (wachtwoord of e-mailcode), rechten per rol. |
 | Databasestructuur | `supabase/migrations/` | Genummerde SQL-scripts. Elke wijziging aan de database komt hier als nieuw script bij. |
 
 ## Bestanden per onderdeel (`js/`)
@@ -21,9 +21,10 @@ De volgorde van laden staat onderaan `index.html` en is belangrijk.
 | `gegevens.js` | Haalt gegevens uit Supabase en slaat wijzigingen op |
 | `basis.js` | Gedeelde variabelen |
 | `helpers.js` | Rollen en rechten in het scherm, datumfuncties |
-| `login.js` | Inloggen met e-mailcode |
+| `login.js` | Inloggen met wachtwoord of e-mailcode (`LOGIN_STANDAARD` bepaalt wat voorop staat) |
 | `rollen.js` | Menu en wisselen tussen rollen |
-| `kalender.js` | Kalender |
+| `kalender.js` | Kalender (maandoverzicht) |
+| `kalender-lijst.js` | Kalender als lijst op de telefoon, met Ja / Nee direct erbij |
 | `activiteit-venster.js` | Venster van een activiteit: aanwezigheid, gasten, ribs |
 | `activiteiten.js` | Tabblad Activiteiten |
 | `gebruikers.js`, `teams.js`, `teammanagers.js` | Beheer van personen en teams |
@@ -33,6 +34,10 @@ De volgorde van laden staat onderaan `index.html` en is belangrijk.
 | `excel-activiteiten.js`, `excel-gebruikers.js` | Importeren uit Excel |
 | `tabellen.js` | Sorteren van tabellen |
 | `start.js` | Start de app (als laatste geladen) |
+
+## Telefoon
+
+Alle aanpassingen voor telefoons (tot 700 px breed) staan in `css/mobiel.css`, dat na `app.css` wordt geladen. Knoppen zijn daar minstens 44 px hoog en invoervelden 16 px, anders zoomt een iPhone in.
 
 ## Wat er in deze versie wordt opgeslagen
 
@@ -59,4 +64,14 @@ De rechten staan in de database (`001_basis.sql`, Row Level Security). Ook wie d
 
 1. Voeg een regel toe aan de tabel `profielen` in Supabase (Table Editor), met naam, e-mail, hoofdrol en team.
 2. Ga naar Authentication > Users > "Invite user" en vul hetzelfde e-mailadres in.
-3. De persoon wordt bij de eerste keer inloggen automatisch aan het profiel gekoppeld.
+3. De persoon wordt automatisch aan het profiel gekoppeld zodra het account is aangemaakt.
+
+## Inloggen met wachtwoord (zolang het mailen nog niet is ingeregeld)
+
+De gebruikersnaam is het e-mailadres. Er wordt geen mail verstuurd.
+
+1. Maak eerst het profiel aan. Voor bestuurders: vul `bestuurders-toevoegen.sql` in en voer het uit in de SQL Editor. Zet de ingevulde versie niet op GitHub (openbaar, persoonsgegevens).
+2. Ga naar Authentication > Users > "Add user" > "Create new user". Vul hetzelfde e-mailadres en een eigen, sterk wachtwoord per persoon in en zet "Auto Confirm User" aan.
+3. Laat "Allow new users to sign up" uit staan.
+
+Wachtwoord vergeten: zolang er geen mail is, moet de beheerder dit in Supabase oplossen. Dat kan door het account bij Users te verwijderen en opnieuw aan te maken; het profiel blijft bestaan en wordt weer gekoppeld.
