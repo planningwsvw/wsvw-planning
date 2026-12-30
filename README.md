@@ -18,7 +18,8 @@ De volgorde van laden staat onderaan `index.html` en is belangrijk.
 | Bestand | Onderdeel |
 | --- | --- |
 | `config.js` | Adres en openbare sleutel van Supabase |
-| `gegevens.js` | Haalt gegevens uit Supabase en slaat wijzigingen op |
+| `gegevens.js` | Haalt gegevens uit Supabase; slaat aanwezigheid en beschikbaarheid op |
+| `bewaren.js` | Slaat alle andere wijzigingen op. Een scherm wijzigt `DB` en roept daarna `bewaar()` aan |
 | `basis.js` | Gedeelde variabelen |
 | `helpers.js` | Rollen en rechten in het scherm, datumfuncties |
 | `login.js` | Inloggen met wachtwoord of e-mailcode (`LOGIN_STANDAARD` bepaalt wat voorop staat) |
@@ -41,10 +42,9 @@ Alle aanpassingen voor telefoons (tot 700 px breed) staan in `css/mobiel.css`, d
 
 ## Wat er in deze versie wordt opgeslagen
 
-- Aanwezigheid (Ja / Nee / ??), ook voor gasten
-- Beschikbaarheid van trainers
+Alles: activiteiten, aanwezigheid, gasten, personen, teams, teammanagers, ribs, toewijzingen, tarieven en je eigen profiel.
 
-Andere wijzigingen (activiteiten, personen, ribs, tarieven) werken in het scherm maar worden nog niet bewaard. Die komen in fase 4.
+Lukt opslaan niet, dan verschijnt een melding en komt de laatst bewaarde stand terug op het scherm.
 
 ## Rechten
 
@@ -60,9 +60,9 @@ De rechten staan in de database (`001_basis.sql`, Row Level Security). Ook wie d
 2. Is er een databasewijziging nodig? Maak een nieuw script `supabase/migrations/00X_omschrijving.sql` en voer het uit in de SQL Editor van Supabase.
 3. Test eerst op het testadres, zet het daarna live.
 
-## Nieuwe gebruiker toevoegen (tijdelijk, tot het beheerscherm opslaat)
+## Nieuwe gebruiker toevoegen
 
-1. Voeg een regel toe aan de tabel `profielen` in Supabase (Table Editor), met naam, e-mail, hoofdrol en team.
+1. Voeg de persoon toe in de tool, bij Gebruikers.
 2. Ga naar Authentication > Users > "Invite user" en vul hetzelfde e-mailadres in.
 3. De persoon wordt automatisch aan het profiel gekoppeld zodra het account is aangemaakt.
 
@@ -73,5 +73,7 @@ De gebruikersnaam is het e-mailadres. Er wordt geen mail verstuurd.
 1. Maak eerst het profiel aan. Voor bestuurders: vul `bestuurders-toevoegen.sql` in en voer het uit in de SQL Editor. Zet de ingevulde versie niet op GitHub (openbaar, persoonsgegevens).
 2. Ga naar Authentication > Users > "Add user" > "Create new user". Vul hetzelfde e-mailadres en een eigen, sterk wachtwoord per persoon in en zet "Auto Confirm User" aan.
 3. Laat "Allow new users to sign up" uit staan.
+
+Wie kan inloggen, wijzigt zijn wachtwoord zelf bij Mijn profiel.
 
 Wachtwoord vergeten: zolang er geen mail is, moet de beheerder dit in Supabase oplossen. Dat kan door het account bij Users te verwijderen en opnieuw aan te maken; het profiel blijft bestaan en wordt weer gekoppeld.

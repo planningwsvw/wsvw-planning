@@ -45,7 +45,7 @@
 
 <!-- ===== MAIN APP ===== -->
 <div id="main-screen">
-  <div class="test-banner">Testversie met verzonnen gegevens. Aanwezigheid en beschikbaarheid van trainers worden opgeslagen; andere wijzigingen nog niet (die verdwijnen als je de pagina ververst).</div>
+  <div class="test-banner">Testversie met verzonnen gegevens. Wijzigingen worden bewaard.</div>
   <div id="opslag-melding" class="opslag-melding"></div>
   <div class="topbar">
     <div class="topbar-brand"><img src="img/logo.jpg" alt="WSVW" style="height:38px;width:auto;border-radius:4px;margin-right:6px"> <b class="topbar-naam" style="font-weight:inherit">WSVW Jaarkalender</b></div>
@@ -160,10 +160,9 @@
         </div>
         <div class="form-grid">
           <div class="form-field"><label>Naam (max 30)</label><input id="fu-name" maxlength="30" placeholder="Volledige naam"></div>
-          <div class="form-field"><label>E-mailadres (max 30)</label><input id="fu-email" maxlength="30" placeholder="naam@email.nl"></div>
+          <div class="form-field"><label>E-mailadres</label><input id="fu-email" type="email" maxlength="120" placeholder="naam@email.nl"></div>
         </div>
         <div class="form-grid">
-          <div class="form-field"><label>Wachtwoord (max 30)</label><input id="fu-pass" maxlength="30" value="Welkom-wsvw"></div>
           <div class="form-field" style="display:flex;align-items:flex-start;padding-top:20px">
             <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer">
               <input type="checkbox" id="fu-require-contact" onchange="updateContactFields()">
@@ -687,10 +686,10 @@
           <div class="form-field"><label>Naam</label><input id="pp-name" maxlength="30"></div>
         </div>
         <div class="form-grid full">
-          <div class="form-field"><label>E-mailadres</label><input id="pp-email" maxlength="30"></div>
+          <div class="form-field"><label>E-mailadres (je gebruikersnaam; wijzigen kan via de beheerder)</label><input id="pp-email" readonly style="background:var(--gray-50)"></div>
         </div>
         <div class="form-grid full">
-          <div class="form-field"><label>Nieuw wachtwoord (hoofdlettergevoelig, leeg = niet wijzigen)</label><input type="password" id="pp-pass" maxlength="30" placeholder="Nieuw wachtwoord" autocomplete="new-password"></div>
+          <div class="form-field"><label>Nieuw wachtwoord (minstens 8 tekens; leeg = niet wijzigen)</label><input type="password" id="pp-pass" maxlength="72" placeholder="Nieuw wachtwoord" autocomplete="new-password"></div>
         </div>
         <div id="pp-contact-section">
           <div class="form-grid">
@@ -1068,17 +1067,16 @@
       </p>
       <div class="form-grid">
         <div class="form-field"><label>Naam (max 30)</label><input id="tm-name" maxlength="30" placeholder="Volledige naam"></div>
-        <div class="form-field"><label>E-mailadres (max 30)</label><input id="tm-email" maxlength="30" placeholder="naam@email.nl"></div>
+        <div class="form-field"><label>E-mailadres</label><input id="tm-email" type="email" maxlength="120" placeholder="naam@email.nl"></div>
       </div>
       <div class="form-grid">
-        <div class="form-field"><label>Wachtwoord (max 30)</label><input id="tm-pass" maxlength="30" value="Welkom-wsvw"></div>
         <div class="form-field"><label>Naam contactpersoon (max 30)</label><input id="tm-contact" maxlength="30"></div>
       </div>
       <div class="form-grid full">
         <div class="form-field"><label>Telefoon contactpersoon (max 30)</label><input id="tm-phone" maxlength="30" placeholder="06-..."></div>
       </div>
       <div style="background:var(--navy-pale);border:1px solid #b8d0eb;border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;color:var(--navy);margin-bottom:12px">
-        ℹ️ De nieuwe gebruiker ontvangt het initiële wachtwoord en kan dit zelf aanpassen na inloggen.
+        ℹ️ Inloggen kan zodra de beheerder ook een inlogaccount heeft aangemaakt in Supabase.
       </div>
       <div class="btn-row" style="margin-top:0">
         <button class="btn btn-secondary" onclick="closeTMModal()">Annuleren</button>
@@ -1097,6 +1095,7 @@
 <!-- Onderdelen van de tool (volgorde is belangrijk) -->
 <script src="js/config.js"></script>
 <script src="js/gegevens.js"></script>
+<script src="js/bewaren.js"></script>
 <script src="js/basis.js"></script>
 <script src="js/helpers.js"></script>
 <script src="js/login.js"></script>
