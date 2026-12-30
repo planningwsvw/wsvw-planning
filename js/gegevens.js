@@ -4,8 +4,8 @@
 // - laadGegevens() haalt alles op waar de ingelogde gebruiker recht op
 //   heeft (de database bepaalt dat) en zet het in DB, in dezelfde vorm
 //   als de mockup gebruikte.
-// - Aanwezigheid en trainer-beschikbaarheid worden direct opgeslagen.
-//   Andere wijzigingen worden in deze testversie nog niet bewaard.
+// - Aanwezigheid en trainer-beschikbaarheid worden hier direct opgeslagen.
+//   Alle andere wijzigingen lopen via js/bewaren.js.
 // =====================================================================
 
 var sb = supabase.createClient(WSVW_CONFIG.supabaseUrl, WSVW_CONFIG.supabaseKey);
@@ -66,7 +66,9 @@ async function laadGegevens() {
       linked: ouderKind.filter(function (o) { return o.ouder_id === p.id; }).map(function (o) { return persoonNr(o.kind_id); }),
       managedTeams: tm.filter(function (x) { return x.profiel_id === p.id; }).map(function (x) { return x.team_id; }),
       extraRoles: extra.filter(function (x) { return x.profiel_id === p.id; }).map(function (x) { return ROL_NAAR_SCHERM[x.rol]; }),
-      extraTeams: [],
+      extraTeams: (p.extra_team_ids || []).filter(function (t) { return teams.some(function (x) { return x.id === t; }); }),
+      requireContact: p.contact_verplicht === null ? undefined : p.contact_verplicht,
+      deactivatedOn: p.gedeactiveerd_op || undefined,
       teamHistory: historie.filter(function (h) { return h.profiel_id === p.id; })
         .map(function (h) { return { teamId: h.team_id, from: h.van, to: h.tot }; }),
       bootpartner: p.bootpartner_id ? persoonNr(p.bootpartner_id) : undefined,
@@ -94,6 +96,7 @@ async function laadGegevens() {
       guestMembers: g.map(function (x) { return persoonNr(x.profiel_id); })
     };
     act.attendance = maakAanwezigheid(act, att);
+    act._aanwezigheidGekoppeld = true;
     return act;
   });
 
@@ -105,7 +108,7 @@ async function laadGegevens() {
     return { ribId: x.rib_id, activityId: x.activiteit_id, mbActivityId: x.mb_activiteit_id, dayDate: x.dag };
   });
   DB.mbActivities = mbActs.map(function (x) {
-    return { id: x.id, name: x.naam, label: x.label || '', startDate: x.startdatum, endDate: x.einddatum || '',
+    return { id: x.id, name: x.naam, label: x.label || '', locatie: x.locatie || '', startDate: x.startdatum, endDate: x.einddatum || '',
              contactPersoon: x.contactpersoon || '', email: x.email || '', telefoon: x.telefoon || '',
              ribs: ribToew.filter(function (t) { return t.mb_activiteit_id === x.id; }).map(function (t) { return t.rib_id; }) };
   });
@@ -136,6 +139,8 @@ async function laadGegevens() {
   };
   DB.nextRibId = Math.max(0, ...DB.ribs.map(function (x) { return x.id; })) + 1;
   DB.nextMbActId = Math.max(0, ...DB.mbActivities.map(function (x) { return x.id; })) + 1;
+
+  zetBasis(); // vanaf hier tellen verschillen als wijziging
 }
 
 // ---------- Opslaan: aanwezigheid ----------
@@ -160,18 +165,20 @@ function maakAanwezigheid(act, start) {
 async function slaAanwezigheidOp(act, nr, status) {
   var uuid = PERSOON_UUID.get(nr);
   if (!uuid) return;
-  var res = await sb.from('aanwezigheid').upsert({
-    activiteit_id: act.id, profiel_id: uuid, status: status,
-    gewijzigd_door: CU ? CU._uuid : null, gewijzigd_op: new Date().toISOString()
+  await inWachtrij(async function () {
+    verwerk(await sb.from('aanwezigheid').upsert({
+      activiteit_id: echtId('activiteiten', act.id), profiel_id: uuid, status: status,
+      gewijzigd_door: CU ? CU._uuid : null, gewijzigd_op: new Date().toISOString()
+    }), 'Aanwezigheid');
   });
-  meldOpslag(res.error, 'Aanwezigheid');
 }
 
 async function verwijderAanwezigheid(act, nr) {
   var uuid = PERSOON_UUID.get(nr);
   if (!uuid) return;
-  var res = await sb.from('aanwezigheid').delete().eq('activiteit_id', act.id).eq('profiel_id', uuid);
-  meldOpslag(res.error, 'Aanwezigheid');
+  await inWachtrij(async function () {
+    verwerk(await sb.from('aanwezigheid').delete().eq('activiteit_id', echtId('activiteiten', act.id)).eq('profiel_id', uuid), 'Aanwezigheid');
+  });
 }
 
 // ---------- Opslaan: beschikbaarheid trainers ----------
@@ -195,10 +202,18 @@ async function slaBeschikbaarheidOp(sleutel, status) {
   var delen = String(sleutel).split('_');
   var uuid = PERSOON_UUID.get(+delen[0]), actId = +delen[1];
   if (!uuid || !actId) return;
-  var res = status
+  await inWachtrij(async function () {
+  actId = echtId('activiteiten', actId);
+  verwerk(status === 'wel' || status === 'niet'
     ? await sb.from('trainer_beschikbaarheid').upsert({ trainer_id: uuid, activiteit_id: actId, status: status, gewijzigd_op: new Date().toISOString() })
-    : await sb.from('trainer_beschikbaarheid').delete().eq('trainer_id', uuid).eq('activiteit_id', actId);
-  meldOpslag(res.error, 'Beschikbaarheid');
+    : await sb.from('trainer_beschikbaarheid').delete().eq('trainer_id', uuid).eq('activiteit_id', actId), 'Beschikbaarheid');
+  });
+}
+
+// Gelukt: melding. Mislukt: uitleg en de bewaarde stand terugzetten.
+function verwerk(res, wat) {
+  if (res.error) { console.error(wat, res.error); zetTerug(res.error); }
+  else meldOpslag(null, wat);
 }
 
 // ---------- Melding bij opslaan ----------

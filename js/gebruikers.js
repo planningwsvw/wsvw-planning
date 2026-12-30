@@ -4,6 +4,11 @@ function isUserComplete(u) {
   return u.contact && u.contact.trim() && u.phone && u.phone.trim();
 }
 
+// Een basis admin kan alleen door een basis admin worden beheerd
+function magBeheren(u) {
+  return canManageUsers(CU) && (u.role !== 'Basis admin' || isBasisAdmin(CU));
+}
+
 function renderUsers() {
   // TM: hide import/template/add buttons (gebruikers tab)
   var tmMode = isTM(CU) && !isBasisAdmin(CU) && !isTC(CU);
@@ -17,7 +22,7 @@ function renderUsers() {
   var searchRol = (document.getElementById('user-search-rol')||{value:''}).value.trim();
   var rows = DB.users.filter(u => {
     if (u.status !== 'actief') return false;
-    if (!isBasisAdmin(CU) && u.id === 1) return false;
+    if (!isBasisAdmin(CU) && u.role === 'Basis admin') return false;
     if (isTM(CU) && !isBasisAdmin(CU) && !isTC(CU)) {
       var myTeams = userManagedTeams(CU);
       return myTeams.includes(u.team) && u.role === 'Teamlid';
@@ -39,16 +44,14 @@ function renderUsers() {
     var kwInfo = u.kwalificatie ? `<span style="font-size:10px;color:var(--gray-500);display:block">${kwalificatieLabel(u.kwalificatie)}</span>` : '';
     var incomplete = !isUserComplete(u);
     var nameStyle = incomplete ? 'class="user-name-incomplete"' : '';
-    var canEdit = (canManageUsers(CU) && u.id !== 1) || (isTM(CU) && userAllTeams(CU).includes(u.team));
-    var canDeactivate = canManageUsers(CU) && u.id !== 1;
+    var canEdit = magBeheren(u) || (isTM(CU) && userAllTeams(CU).includes(u.team));
+    var canDeactivate = magBeheren(u) && u.id !== CU.id;
     var canMove = (isBasisAdmin(CU) || isTC(CU)) && u.role === 'Teamlid';
-    var canResetPw = (isBasisAdmin(CU) && u.id === CU.id) || (isTC(CU) && u.id !== 1);
 
     var acts = '';
     if (canEdit) acts += `<button class="btn btn-secondary" style="font-size:11px;padding:4px 8px;margin-right:3px" onclick="openUserForm(${u.id})">Wijzigen</button>`;
     if (canDeactivate) acts += `<button class="btn btn-danger" style="font-size:11px;padding:4px 8px;margin-right:3px" onclick="deactivateUser(${u.id})">Deactiveren</button>`;
     if (canMove) acts += `<button class="btn btn-secondary" style="font-size:11px;padding:4px 8px;margin-right:3px" onclick="moveUser(${u.id})">Verplaatsen</button>`;
-    if (canResetPw) acts += `<button class="btn btn-secondary" style="font-size:11px;padding:4px 8px" onclick="resetPw(${u.id})">Reset PW</button>`;
 
     var lidInfo = u.lidNummer ? `<span style="font-size:10px;color:var(--gray-500)">${u.lidType==='jeugd'?'J':''}${u.lidNummer}</span>` : '';
     return `<tr>
@@ -64,13 +67,13 @@ function renderUsers() {
 }
 
 function showDeactivated() {
-  var deactUsers = DB.users.filter(u => u.status === 'inactief' && u.id !== 1);
+  var deactUsers = DB.users.filter(u => u.status === 'inactief' && magBeheren(u));
   var tbody = document.getElementById('deact-tbody');
   tbody.innerHTML = deactUsers.map(u => `<tr>
     <td><strong>${u.name}</strong></td>
     <td style="font-size:12px">${u.email}</td>
     <td>${u.role}</td>
-    <td style="font-size:12px">${u.deactivatedOn||'—'}</td>
+    <td style="font-size:12px">${u.deactivatedOn ? new Date(u.deactivatedOn + 'T00:00:00').toLocaleDateString('nl-NL') : '—'}</td>
     <td>
       <button class="btn btn-success" style="font-size:11px;padding:4px 8px;margin-right:3px" onclick="activateUser(${u.id})">Activeren</button>
       <button class="btn btn-danger" style="font-size:11px;padding:4px 8px" onclick="deleteUserPermanent(${u.id})">Verwijderen</button>
@@ -84,7 +87,7 @@ function hideDeactivated() {
 }
 
 function deleteUserPermanent(uid) {
-  showConfirm('Gebruiker definitief verwijderen', 'De gebruiker wordt permanent verwijderd uit het systeem. Dit kan niet ongedaan worden gemaakt.', 'Verwijderen', function() {
+  showConfirm('Gebruiker definitief verwijderen', 'De gebruiker wordt permanent verwijderd, met alle ingevulde aanwezigheid. Daardoor veranderen ook eerdere kostenoverzichten. Dit kan niet ongedaan worden gemaakt.', 'Verwijderen', function() {
     DB.users = DB.users.filter(u => u.id !== uid);
     renderUsers(); showDeactivated();
   }, true);
@@ -104,7 +107,7 @@ function openUserForm(uid) {
 
   if (isTM(CU)) {
     document.getElementById('fu-role').innerHTML = '<option value="Teamlid">Teamlid</option>';
-    document.getElementById('fu-team').value = CU.team;
+    document.getElementById('fu-team').value = CU.team; // bij wijzigen hieronder: het team van het lid zelf
     document.getElementById('fu-team').disabled = true;
   } else {
     document.getElementById('fu-team').disabled = false;
@@ -116,6 +119,8 @@ function openUserForm(uid) {
       <option value="Trainer">Trainer</option>
       <option value="Materiaalbeheerder">Materiaalbeheerder</option>
       <option value="Haventeam">Haventeam</option>
+      <option value="Jeugdcommissaris">Jeugdcommissaris</option>
+      ${isBasisAdmin(CU) ? '<option value="Basis admin">Basis admin</option>' : ''}
     `;
   document.getElementById('fu-team').onchange = function() { updateRoleFields(); };
   }
@@ -127,7 +132,6 @@ function openUserForm(uid) {
     document.getElementById('fu-team').value = u.team || '';
     document.getElementById('fu-name').value = u.name;
     document.getElementById('fu-email').value = u.email;
-    document.getElementById('fu-pass').value = u.pass;
     document.getElementById('fu-contact').value = u.contact || '';
     document.getElementById('fu-phone').value = u.phone || '';
     if (document.getElementById('fu-lid-type')) {
@@ -146,7 +150,7 @@ function openUserForm(uid) {
     // Extra teams
     Array.from(etSel.options).forEach(o => { o.selected = (u.extraTeams||[]).includes(parseInt(o.value)); });
     // requireContact
-    document.getElementById('fu-require-contact').checked = !!u.requireContact;
+    document.getElementById('fu-require-contact').checked = !!(u.requireContact || u.contact || u.phone);
     // bootpartner: set after updateRoleFields so select is populated
     setTimeout(function() {
       var bpSel = document.getElementById('fu-bootpartner');
@@ -156,7 +160,6 @@ function openUserForm(uid) {
     document.getElementById('user-form-title').textContent = 'Nieuwe gebruiker';
     document.getElementById('fu-name').value = '';
     document.getElementById('fu-email').value = '';
-    document.getElementById('fu-pass').value = 'Welkom-wsvw';
     document.getElementById('fu-contact').value = '';
     document.getElementById('fu-phone').value = '';
     document.getElementById('fu-xr-ouder').checked = false;
@@ -257,9 +260,15 @@ function closeUserForm() { document.getElementById('user-form-wrap').classList.a
 
 function saveUser() {
   var name = document.getElementById('fu-name').value.trim();
-  var email = document.getElementById('fu-email').value.trim();
+  var email = document.getElementById('fu-email').value.trim().toLowerCase();
   if (!name || !email) { showConfirm('Verplichte velden', 'Naam en e-mailadres zijn verplicht.', 'OK', null, false); return; }
   var role = document.getElementById('fu-role').value;
+  if (DB.users.some(u => u.id !== editUserId && (u.email||'').toLowerCase() === email)) {
+    showConfirm('E-mail al in gebruik', 'Dit e-mailadres is al gekoppeld aan een andere gebruiker.', 'OK', null, false); return;
+  }
+  if (editUserId === CU.id && role !== CU.role) {
+    showConfirm('Niet toegestaan', 'Je kunt je eigen hoofdrol niet wijzigen. Vraag dit aan een andere beheerder.', 'OK', null, false); return;
+  }
   var team = parseInt(document.getElementById('fu-team').value) || null;
   var requireContact = document.getElementById('fu-require-contact').checked;
   var extraRoles = [];
@@ -302,7 +311,6 @@ function saveUser() {
       if (oldBp) oldBp.bootpartner = null;
     }
     u.name = name; u.email = email;
-    u.pass = document.getElementById('fu-pass').value || u.pass;
     u.role = role; u.team = team; u.extraRoles = extraRoles; u.extraTeams = extraTeams;
     u.contact = contact; u.phone = phone; u.linked = linked; u.requireContact = requireContact;
     if (isLidRole) { u.lidType = lidType; u.lidNummer = lidNummer; }
@@ -314,7 +322,6 @@ function saveUser() {
     var newId = DB.nextId.users++;
     DB.users.push({
       id: newId, name, email,
-      pass: document.getElementById('fu-pass').value || 'Welkom-wsvw',
       role, team, extraRoles, extraTeams,
       contact, phone, status: 'actief', linked,
       managedTeams: [], requireContact,
@@ -325,7 +332,11 @@ function saveUser() {
     });
     if (newBpId) { var bp = DB.users.find(x => x.id === newBpId); if (bp) bp.bootpartner = newId; }
   }
+  var isNieuw = !editUserId;
   closeUserForm(); renderUsers(); renderCalendar();
+  bewaar().then(function (gelukt) {
+    if (gelukt && isNieuw) showConfirm('Gebruiker toegevoegd', '"' + name + '" is bewaard. Inloggen kan pas als de beheerder ook een inlogaccount met dit e-mailadres heeft aangemaakt in Supabase.', 'OK', null, false);
+  });
 }
 
 var confirmCallback = null;
@@ -345,7 +356,7 @@ function closeConfirmModal() {
 document.getElementById('confirm-ok-btn').onclick = function() {
   var cb = confirmCallback;
   closeConfirmModal();
-  if (cb) cb();
+  if (cb) { cb(); if (CU) bewaar(); } // bevestigde wijziging meteen bewaren
 };
 
 function deactivateUser(uid) {
@@ -353,12 +364,12 @@ function deactivateUser(uid) {
   showConfirm('Gebruiker deactiveren', '"' + u.name + '" krijgt de status inactief en kan niet meer inloggen.', 'Deactiveren', function() {
     var u2 = DB.users.find(x => x.id === uid);
     u2.status = 'inactief';
-    u2.deactivatedOn = new Date().toLocaleDateString('nl-NL');
+    u2.deactivatedOn = lokaleDatum(new Date());
     renderUsers();
   }, true);
 }
 
-function activateUser(uid) { var u=DB.users.find(x=>x.id===uid); u.status='actief'; delete u.deactivatedOn; renderUsers(); if(!document.getElementById('deactivated-wrap').classList.contains('hidden')) showDeactivated(); }
+function activateUser(uid) { var u=DB.users.find(x=>x.id===uid); u.status='actief'; delete u.deactivatedOn; bewaar(); renderUsers(); if(!document.getElementById('deactivated-wrap').classList.contains('hidden')) showDeactivated(); }
 
 var moveUserId = null;
 function moveUser(uid) {
@@ -427,6 +438,7 @@ function confirmMove() {
 
   document.getElementById('move-modal').classList.add('hidden');
   renderUsers(); renderCalendar(); renderActivities();
+  bewaar();
 
   var extraMsg = cancelledActs.length
     ? '\n\nAanwezigheid verwijderd voor ' + cancelledActs.length + ' toekomstige activiteit(en): ' + cancelledActs.slice(0,3).join(', ') + (cancelledActs.length>3?' ...':'') + '.'
@@ -434,12 +446,4 @@ function confirmMove() {
   showConfirm('Teamlid verplaatst',
     u.name + ' is verplaatst naar ' + (DB.teams.find(t=>t.id===newTeam)||{name:'?'}).name + ' per ' + transferDate + '.' + extraMsg,
     'OK', null, false);
-}
-
-function resetPw(uid) {
-  var u = DB.users.find(x => x.id === uid);
-  showConfirm('Wachtwoord resetten', 'Wachtwoord van "' + u.name + '" resetten naar: Welkom-wsvw?', 'Resetten', function() {
-    DB.users.find(x => x.id === uid).pass = 'Welkom-wsvw';
-    showConfirm('Gereset', 'Wachtwoord van "' + u.name + '" is gereset naar: Welkom-wsvw.', 'OK', null, false);
-  }, false);
 }

@@ -7,7 +7,6 @@ function downloadUserTemplate() {
   var headers = [
     'Naam',
     'E-mailadres',
-    'Wachtwoord',
     'Primaire rol',
     'Extra rollen (kommagescheiden)',
     'Team (primair)',
@@ -19,19 +18,19 @@ function downloadUserTemplate() {
     'Telefoonnummer contactpersoon'
   ];
   var example1 = [
-    'Piet Janssen', 'piet.janssen@wsvw.com', 'Welkom-wsvw',
+    'Piet Janssen', 'piet.janssen@wsvw.com',
     'Teamlid', '', 'Splash A',
     '', 'jeugd', '1234',
     'ja', 'Jan Janssen', '06-12345678'
   ];
   var example2 = [
-    'Lisa Trainer', 'lisa.trainer@wsvw.com', 'Welkom-wsvw',
+    'Lisa Trainer', 'lisa.trainer@wsvw.com',
     'Trainer', 'Teamlid', 'Optimist A',
     'niveau3', 'geen', '',
     'nee', '', ''
   ];
   var example3 = [
-    'Sandra Ouder', 'sandra.ouder@wsvw.com', 'Welkom-wsvw',
+    'Sandra Ouder', 'sandra.ouder@wsvw.com',
     'Ouder', '', '',
     '', 'ouder', '5678',
     'nee', '', ''
@@ -51,7 +50,7 @@ function downloadUserTemplate() {
   var wsData = [headers, example1, example2, example3, [], ...notes.map(n => [n])];
   var ws = XLSX.utils.aoa_to_sheet(wsData);
   ws['!cols'] = [
-    {wch:22},{wch:28},{wch:16},{wch:22},{wch:30},{wch:16},
+    {wch:22},{wch:28},{wch:22},{wch:30},{wch:16},
     {wch:20},{wch:20},{wch:20},{wch:28},{wch:24},{wch:28}
   ];
   // Style header row bold (SheetJS CE supports basic cell formatting via s property with xlsx-style; basic col width always works)
@@ -73,6 +72,11 @@ function downloadUserTemplate() {
   XLSX.utils.book_append_sheet(wb, wsRef, 'Geldige waarden');
 
   XLSX.writeFile(wb, 'WSVW_Gebruikers_Template.xlsx');
+}
+
+// Zoekt een rol op naam, ongeacht hoofdletters; onbekend = leeg
+function rolOpNaam(naam) {
+  return Object.keys(SCHERM_NAAR_ROL).find(r => r.toLowerCase() === String(naam).trim().toLowerCase()) || '';
 }
 
 function importUsersExcel(input) {
@@ -102,7 +106,6 @@ function importUsersExcel(input) {
 
         var naam     = r['naam'] || r['name'] || '';
         var email    = r['e-mailadres'] || r['email'] || r['e-mail'] || '';
-        var pass     = r['wachtwoord'] || r['password'] || 'Welkom-wsvw';
         var role     = r['primaire rol'] || r['rol'] || r['role'] || '';
         var extraStr = r['extra rollen (kommagescheiden)'] || r['extra rollen'] || r['extra roles'] || '';
         var teamName = r['team (primair)'] || r['team'] || '';
@@ -115,6 +118,9 @@ function importUsersExcel(input) {
 
         if (!naam || !email) { errors.push('Rij ' + (idx+2) + ': naam en e-mailadres zijn verplicht'); return; }
         if (!role)           { errors.push('Rij ' + (idx+2) + ': primaire rol is verplicht'); return; }
+        role = rolOpNaam(role);
+        if (!role) { errors.push('Rij ' + (idx+2) + ': onbekende primaire rol'); return; }
+        if (role === 'Basis admin' && !isBasisAdmin(CU)) { errors.push('Rij ' + (idx+2) + ': alleen een basis admin kan een basis admin toevoegen'); return; }
 
         // Check for duplicate email
         if (DB.users.find(u => u.email.toLowerCase() === email.toLowerCase())) {
@@ -129,7 +135,7 @@ function importUsersExcel(input) {
 
         // Extra roles
         var extraRoles = extraStr
-          ? extraStr.split(',').map(s => s.trim()).filter(s => s && s !== role)
+          ? extraStr.split(',').map(s => rolOpNaam(s)).filter(s => s && s !== role && (s !== 'Basis admin' || isBasisAdmin(CU)))
           : [];
 
         // Kwalificatie validatie
@@ -152,7 +158,6 @@ function importUsersExcel(input) {
         DB.users.push({
           id: DB.nextId.users++,
           name: naam, email: email,
-          pass: pass || 'Welkom-wsvw',
           role: role,
           team: teamId,
           extraRoles: extraRoles,
@@ -172,6 +177,7 @@ function importUsersExcel(input) {
 
       input.value = '';
       renderUsers();
+      bewaar();
       var msg = added + ' gebruiker(s) geïmporteerd.';
       if (skipped) msg += '\n' + skipped + ' overgeslagen (e-mail al in gebruik).';
       if (errors.length) msg += '\n\nMeldingen:\n' + errors.slice(0,8).join('\n') + (errors.length > 8 ? '\n(+' + (errors.length-8) + ' meer)' : '');

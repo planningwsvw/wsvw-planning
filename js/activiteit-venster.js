@@ -145,6 +145,7 @@ function saveRib() {
   act.ribHeen = document.getElementById('modal-rib-heen').value;
   act.ribTerug = document.getElementById('modal-rib-terug').value;
   updateRibIndicators(act);
+  bewaarStraks();
 }
 
 function setAttFor(uid, val) {
@@ -292,8 +293,8 @@ function renderRibBeschikbaar() {
     if (_beschTeamFilter !== 'all' && String(act.team) !== String(_beschTeamFilter)) return;
     var days = getDaysForAct(act);
     days.forEach(d => {
-      if (d < monthStart.toISOString().slice(0,10)) return;
-      if (d > monthEnd.toISOString().slice(0,10)) return;
+      if (d < lokaleDatum(monthStart)) return;
+      if (d > lokaleDatum(monthEnd)) return;
       if (!dayMap[d]) dayMap[d] = {acts:[], mbActs:[]};
       dayMap[d].acts.push(act);
     });
@@ -307,8 +308,8 @@ function renderRibBeschikbaar() {
         while (d <= eDate) { days.push(d.toISOString().slice(0,10)); d.setDate(d.getDate()+1); }
       }
       days.forEach(d => {
-        if (d < monthStart.toISOString().slice(0,10)) return;
-        if (d > monthEnd.toISOString().slice(0,10)) return;
+        if (d < lokaleDatum(monthStart)) return;
+        if (d > lokaleDatum(monthEnd)) return;
         if (!dayMap[d]) dayMap[d] = {acts:[], mbActs:[]};
         dayMap[d].mbActs.push(mba);
       });
@@ -1140,6 +1141,7 @@ function saveMbAct() {
   }
   document.getElementById('mb-act-modal').classList.add('hidden');
   renderMbActTable();
+  bewaar();
 }
 
 function deleteMbAct(id) {
@@ -1229,6 +1231,7 @@ function saveRibForm() {
   }
   document.getElementById('rib-form-modal').classList.add('hidden');
   renderRibBeheer();
+  bewaar();
 }
 function deleteRib(ribId) {
   showConfirm('Rib verwijderen','Weet je zeker dat je deze rib wilt verwijderen?','Verwijderen',function(){
@@ -1253,6 +1256,7 @@ function setRibStatus(ribId, newStatus) {
     }
   }
   r.status=newStatus; renderRibBeschikbaar();
+  bewaar();
 }
 
 // ── Assign / uncouple ─────────────────────────────────────────────────────
@@ -1266,6 +1270,7 @@ function setGeenRibForAct(actId) {
   renderRibShortlist();
   renderRibBeschikbaar();
   renderRibToewijzing();
+  bewaar();
 }
 
 function doRibAssign(ribId, actId, dayDate) {
@@ -1286,10 +1291,12 @@ function doRibAssign(ribId, actId, dayDate) {
   renderRibBeschikbaar();
   renderRibShortlist();
   renderCalendar(); renderActivities();
+  bewaar();
 }
 function uncoupleRib(ribId) {
   DB.ribAssignments=DB.ribAssignments.filter(a=>a.ribId!==ribId);
   renderRibBeschikbaar(); renderRibToewijzing();
+  bewaar();
 }
 function removeMbRib(ribId, mbActId) {
   var mba = (DB.mbActivities||[]).find(x=>x.id===mbActId);
@@ -1306,6 +1313,7 @@ function uncoupleRibAssign(ribId, actId, dayDate) {
   if (document.getElementById('rib-assign-modal') && !document.getElementById('rib-assign-modal').classList.contains('hidden')) renderRibAssignBody();
   renderRibBeschikbaar(); renderRibToewijzing(); renderRibShortlist();
   renderCalendar(); renderActivities();
+  bewaar();
 }
 function releaseRibsForActivity(actId) {
   DB.ribAssignments=DB.ribAssignments.filter(a=>a.activityId!==actId);
@@ -1319,7 +1327,7 @@ function getDaysForAct(act) {
   if (!act||!act.startDate) return [];
   if (!act.endDate||act.endDate<=act.startDate) return [act.startDate];
   var days=[],cur=new Date(act.startDate+'T00:00:00'),last=new Date(act.endDate+'T00:00:00');
-  while(cur<=last){days.push(cur.toISOString().slice(0,10));cur.setDate(cur.getDate()+1);}
+  while(cur<=last){days.push(lokaleDatum(cur));cur.setDate(cur.getDate()+1);}
   return days;
 }
 
@@ -1512,6 +1520,7 @@ function addGuestToAct() {
   act.attendance[uid] = 'ja'; // default ja
   populateGuestSection(act);
   renderCalendar(); renderActivities();
+  bewaar();
 }
 
 function removeGuestFromAct(uid) {
@@ -1521,6 +1530,7 @@ function removeGuestFromAct(uid) {
   delete act.attendance[uid];
   populateGuestSection(act);
   renderCalendar(); renderActivities();
+  bewaar();
 }
 
 function closeModal(e) {

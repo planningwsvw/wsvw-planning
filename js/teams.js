@@ -48,12 +48,18 @@ function saveTeam() {
     var t = DB.teams.find(x => x.id === editTeamId);
     t.name = name; t.bootType = bootType;
   } else {
-    DB.teams.push({id: DB.nextId.teams++, name, bootType});
+    DB.teams.push({id: DB.nextId.teams++, name, bootType, color: '#003366'});
   }
   closeTeamForm(); renderTeams();
+  bewaar();
 }
 
 function deleteTeam(tid) {
+  // Met een team verdwijnen ook alle activiteiten en aanwezigheid; daarom alleen een leeg team
+  if (DB.activities.some(a => a.team === tid) || DB.users.some(u => u.team === tid)) {
+    showConfirm('Team is nog in gebruik', 'Dit team heeft nog activiteiten of leden. Verplaats de leden en verwijder eerst de activiteiten.', 'OK', null, false);
+    return;
+  }
   showConfirm('Team verwijderen', 'Weet je zeker dat je dit team wilt verwijderen?', 'Verwijderen', function() {
     DB.teams = DB.teams.filter(t => t.id !== tid); renderTeams();
   }, true);

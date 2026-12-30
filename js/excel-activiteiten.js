@@ -86,6 +86,7 @@ function importActExcel(input) {
       input.value = '';
       renderActivities();
       renderCalendar();
+      bewaar();
       var msg = added + ' activiteiten geïmporteerd.';
       if (errors.length) msg += '\n\nWaarschuwingen:\n' + errors.slice(0,5).join('\n') + (errors.length>5?' (+' + (errors.length-5) + ' meer)':'');
       showConfirm('Import voltooid', msg, 'OK', null, false);

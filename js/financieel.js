@@ -47,6 +47,7 @@ function saveRates() {
   DB.rates.ribGebruik = parseFloat(document.getElementById('rate-rib').value) || 10;
   var inEl = document.getElementById('rate-ingangsdatum');
   var today = (inEl && inEl.value) ? inEl.value : new Date().toISOString().slice(0,10);
+  DB.rateHistory = DB.rateHistory.filter(r => r.changedOn !== today); // zelfde datum: vervangen
   DB.rateHistory.unshift({
     eenmansHaven: DB.rates.eenmansHaven,
     eenmansBuiten: DB.rates.eenmansBuiten,
@@ -56,7 +57,8 @@ function saveRates() {
     changedBy: CU.name,
     changedOn: today
   });
-  showConfirm('Tarieven opgeslagen', 'Tarieven bijgewerkt door ' + CU.name + '. Ingangsdatum: ' + today + '. Activiteiten vanaf deze datum gebruiken de nieuwe tarieven; eerdere activiteiten behouden het tarief dat op dat moment gold.', 'OK', null, false);
+  DB.rateHistory.sort((a, b) => b.changedOn.localeCompare(a.changedOn));
+  bewaar().then(function (gelukt) { if (gelukt) showConfirm('Tarieven opgeslagen', 'Tarieven bijgewerkt door ' + CU.name + '. Ingangsdatum: ' + today + '. Activiteiten vanaf deze datum gebruiken de nieuwe tarieven; eerdere activiteiten behouden het tarief dat op dat moment gold.', 'OK', null, false); });
 }
 
 function showRateHistory() {
@@ -308,7 +310,7 @@ function renderFinMonth(year, month, teams) {
           var mStart = new Date(monthStart + 'T00:00:00');
           var mEnd = new Date(monthEnd + 'T00:00:00');
           while (cur <= last) {
-            if (cur >= mStart && cur <= mEnd) dayDates.push(cur.toISOString().slice(0,10));
+            if (cur >= mStart && cur <= mEnd) dayDates.push(lokaleDatum(cur));
             cur.setDate(cur.getDate()+1);
           }
         } else {
@@ -566,6 +568,7 @@ function saveFINOverride() {
   };
   closeFINModal();
   renderFinancial();
+  bewaar();
 }
 
 function resetFINOverride() {
@@ -573,6 +576,7 @@ function resetFINOverride() {
   if (act) delete act.rateOverride;
   closeFINModal();
   renderFinancial();
+  bewaar();
 }
 
 // Apply sortable to tables after render

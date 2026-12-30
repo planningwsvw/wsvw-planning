@@ -32,7 +32,6 @@ function openTMModal(tid) {
 
   // Reset new user form
   ['tm-name','tm-email','tm-contact','tm-phone'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('tm-pass').value = 'Welkom-wsvw';
 
   switchTMTab('existing');
   document.getElementById('tm-modal').classList.remove('hidden');
@@ -97,7 +96,6 @@ function saveTMNew() {
     id: DB.nextId.users++,
     name: name,
     email: email,
-    pass: document.getElementById('tm-pass').value || 'Welkom-wsvw',
     role: 'Teammanager',
     team: tmTeamId,
     contact: document.getElementById('tm-contact').value,
@@ -109,12 +107,14 @@ function saveTMNew() {
   DB.users.push(newUser);
   document.getElementById('tm-modal').classList.add('hidden');
   renderTeams(); renderUsers(); renderCalendar(); renderActivities();
-  showConfirm('Teammanager aangemaakt', '"' + name + '" is aangemaakt als Teammanager van ' + (DB.teams.find(t=>t.id===tmTeamId)||{name:'?'}).name + '.', 'OK', null, false);
+  bewaar().then(function (gelukt) {
+    if (gelukt) showConfirm('Teammanager aangemaakt', '"' + name + '" is aangemaakt als Teammanager van ' + (DB.teams.find(t=>t.id===tmTeamId)||{name:'?'}).name + '. Inloggen kan pas als de beheerder ook een inlogaccount met dit e-mailadres heeft aangemaakt in Supabase.', 'OK', null, false);
+  });
 }
 
 function setTeamColor(teamId, color) {
   var t = DB.teams.find(x=>x.id===teamId);
-  if (t) { t.color = color; renderTeams(); renderCalendar(); }
+  if (t) { t.color = color; renderTeams(); renderCalendar(); bewaar(); }
 }
 function unlinkTM(uid, teamId) {
   var u = DB.users.find(x => x.id === uid);

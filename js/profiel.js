@@ -308,18 +308,33 @@ function loadProfile() {
   }
 }
 
-function saveProfile() {
+async function saveProfile() {
+  var np = document.getElementById('pp-pass').value;
+  if (np && np.length < 8) { showConfirm('Wachtwoord te kort', 'Kies een wachtwoord van minstens 8 tekens.', 'OK', null, false); return; }
   CU.name = document.getElementById('pp-name').value.trim() || CU.name;
-  CU.email = document.getElementById('pp-email').value.trim() || CU.email;
   var prefSel = document.getElementById('pp-agenda-pref');
   if (prefSel) CU.agendaPref = prefSel.value;
-  var np = document.getElementById('pp-pass').value;
-  if (np) CU.pass = np;
-  CU.contact = document.getElementById('pp-contact').value;
-  CU.phone = document.getElementById('pp-phone').value;
+  if (document.getElementById('pp-contact-section').style.display !== 'none') {
+    CU.contact = document.getElementById('pp-contact').value.trim();
+    CU.phone = document.getElementById('pp-phone').value.trim();
+  }
   document.getElementById('topbar-user').textContent = CU.name;
+  if (!await bewaar()) return;
+  if (np) {
+    var res = await sb.auth.updateUser({ password: np });
+    if (res.error) { showConfirm('Wachtwoord niet gewijzigd', wachtwoordFout(res.error), 'OK', null, false); return; }
+    document.getElementById('pp-pass').value = '';
+  }
   var msg = document.getElementById('profile-saved');
+  msg.textContent = np ? '✓ Profiel en nieuw wachtwoord opgeslagen' : '✓ Profiel opgeslagen';
   msg.classList.remove('hidden');
-  setTimeout(() => msg.classList.add('hidden'), 2000);
+  setTimeout(() => msg.classList.add('hidden'), 4000);
   renderAgendaExportCard();
+}
+
+function wachtwoordFout(f) {
+  if (f.code === 'same_password') return 'Dit is al je huidige wachtwoord.';
+  if (f.code === 'weak_password') return 'Dit wachtwoord is te eenvoudig. Kies een langer wachtwoord.';
+  if (f.code === 'reauthentication_needed') return 'Log eerst uit en opnieuw in, en probeer het dan nog eens.';
+  return 'Het wijzigen is niet gelukt: ' + f.message;
 }

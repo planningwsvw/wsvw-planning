@@ -169,7 +169,7 @@ function openActForm(prefDate, prefTeam) {
       var cur = new Date(start + 'T00:00:00');
       var last = new Date(end + 'T00:00:00');
       while (cur <= last) {
-        var ds = cur.toISOString().slice(0,10);
+        var ds = lokaleDatum(cur);
         days.push(ds);
         cur.setDate(cur.getDate()+1);
       }
@@ -289,6 +289,7 @@ function saveActivity() {
   DB.trainerLastSeen = {};
   document.querySelector('#act-form-wrap .card-title').textContent = 'Activiteit toevoegen';
   closeActForm(); renderActivities(); renderCalendar();
+  bewaar();
 }
 
 var _actEditId = null;
@@ -392,6 +393,9 @@ function toggleEditRibTonnetjes() {
 function saveActEdit() {
   var act = DB.activities.find(a => a.id === _actEditId);
   if (!act) return;
+  if (!document.getElementById('em-startdate').value || !document.getElementById('em-name').value.trim()) {
+    showConfirm('Verplichte velden', 'Datum en omschrijving zijn verplicht.', 'OK', null, false); return;
+  }
   var type = document.getElementById('em-type').value;
   act.team = parseInt(document.getElementById('em-team').value);
   act.type = type;
@@ -416,11 +420,12 @@ function saveActEdit() {
   closeActEditModal();
   renderActivities();
   renderCalendar();
+  bewaar();
 }
 
 function deleteActivity(aid) {
-  releaseRibsForActivity(aid);
-  showConfirm('Activiteit verwijderen', 'Weet je zeker dat je deze activiteit wilt verwijderen?', 'Verwijderen', function() {
+  showConfirm('Activiteit verwijderen', 'Weet je zeker dat je deze activiteit wilt verwijderen? Ook de ingevulde aanwezigheid verdwijnt.', 'Verwijderen', function() {
+    releaseRibsForActivity(aid);
     DB.activities = DB.activities.filter(a => a.id !== aid);
     DB.trainerLastSeen = {};
     renderActivities();
