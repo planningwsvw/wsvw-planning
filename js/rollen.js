@@ -65,7 +65,7 @@ function showPage(p) {
   var pg = document.getElementById('page-' + p);
   var tb = document.getElementById('tab-' + p);
   if (pg) pg.classList.add('active');
-  if (tb) tb.classList.add('active');
+  if (tb) { tb.classList.add('active'); tb.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   if (p === 'kalender') renderCalendar();
   if (p === 'gebruikers') { renderUsers(); setTimeout(applySortable,50); }
   if (p === 'teams') { renderTeams(); setTimeout(applySortable,50); }

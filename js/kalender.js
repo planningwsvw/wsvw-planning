@@ -69,6 +69,7 @@ function renderCalendar() {
   renderMonth(y2, m2, 'cal-month2');
 
   document.getElementById('cal-month-btn').textContent = MONTHS[calMonth] + ' ' + calYear;
+  renderKalenderLijst();
 }
 
 function renderMonth(year, month, containerId) {

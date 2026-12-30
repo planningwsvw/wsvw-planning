@@ -35,7 +35,7 @@ function openModal(actId) {
     var terug = document.getElementById('modal-rib-terug');
     heen.value = act.ribHeen || '';
     terug.value = act.ribTerug || '';
-    var canEditRib = isTM(CU) && (CU.managedTeams||[]).includes(act.team);
+    var canEditRib = beheertTeam(act.team);
     heen.readOnly = !canEditRib;
     terug.readOnly = !canEditRib;
     heen.style.background = canEditRib ? '' : 'var(--gray-50)';
@@ -66,7 +66,7 @@ function openModal(actId) {
   var cutoffDate = new Date(actLastDate + 'T00:00:00');
   cutoffDate.setDate(cutoffDate.getDate() + 7);
   var today0 = new Date(); today0.setHours(0,0,0,0);
-  var tmCanMutate = isTM(CU) && (CU.managedTeams||[]).includes(act.team) && today0 <= cutoffDate;
+  var tmCanMutate = beheertTeam(act.team) && today0 <= cutoffDate;
   var canSeeOwnTeam = CU.team === act.team || isOuder(CU);
 
   var html = '';
@@ -81,7 +81,7 @@ function openModal(actId) {
         if (bp) partnerTag = ` <span style="font-size:10px;color:var(--gray-500);background:var(--gray-100);padding:1px 5px;border-radius:8px">boot: ${bp.name}</span>`;
       }
       var tmBtns = tmCanMutate
-        ? `<span style="display:inline-flex;gap:3px;margin-left:8px">
+        ? `<span class="rij-knoppen" style="display:inline-flex;gap:3px;margin-left:8px">
              <button class="att-btn att-k-ja att-btn-uid-${m.id} ${att==='ja'?'active-ja':''}" onclick="setAttFor(${m.id},'ja')" style="font-size:10px;padding:2px 6px;border-radius:4px">Ja</button>
              <button class="att-btn att-k-nee att-btn-uid-${m.id} ${att==='nee'?'active-nee':''}" onclick="setAttFor(${m.id},'nee')" style="font-size:10px;padding:2px 6px;border-radius:4px">Nee</button>
              <button class="att-btn att-k-q att-btn-uid-${m.id} ${att==='??'?'active-q':''}" onclick="setAttFor(${m.id},'??')" style="font-size:10px;padding:2px 6px;border-radius:4px">??</button>
@@ -104,18 +104,7 @@ function openModal(actId) {
   populateGuestSection(act);
 
   // Own attendance: show if teamlid in this team, or ouder with linked member(s) in this team
-  var attUserIds = [];
-  if (isTeamlid(CU) && userWasInTeamOn(CU, act.team, act.startDate)) { attUserIds = [CU.id]; }
-  if (isOuder(CU)) {
-    var linkedInTeam = (CU.linked||[]).filter(lid => {
-      var m = DB.users.find(x => x.id === lid);
-      return m && userWasInTeamOn(m, act.team, act.startDate) && m.status === 'actief';
-    });
-    attUserIds = linkedInTeam;
-  }
-
-  // Lock attendance for past activities (non-admin/TM)
-  if (isPastDate(act.startDate) && !isBasisAdmin(CU) && !isTM(CU)) attUserIds = [];
+  var attUserIds = eigenAanwezigheidIds(act);
 
   var ownSec = document.getElementById('modal-own-att');
   var rowsEl = document.getElementById('modal-own-att-rows');
@@ -1461,9 +1450,9 @@ function populateGuestSection(act) {
   var sec = document.getElementById('modal-guest-section');
   var listEl = document.getElementById('modal-guest-list');
   var sel = document.getElementById('modal-guest-sel');
-  if (!sec || !isTM(CU)) { if(sec) sec.style.display='none'; return; }
-  // Only TM of this team
-  if (!(CU.managedTeams||[]).includes(act.team)) { sec.style.display='none'; return; }
+  if (!sec) return;
+  // Alleen teammanager van dit team of basis admin
+  if (!beheertTeam(act.team)) { sec.style.display='none'; return; }
   // Same 7-day window as regular attendance mutation
   var actLastDateG = act.endDate || act.startDate;
   var cutoffG = new Date(actLastDateG + 'T00:00:00');
@@ -1480,7 +1469,7 @@ function populateGuestSection(act) {
         var att = act.attendance[g.userId] || 'ja';
         var cls = att==='ja'?'att-yes':att==='nee'?'att-no':'att-q';
         var guestBtns = guestCanMutate
-          ? `<span style="display:inline-flex;gap:3px;margin-left:6px">
+          ? `<span class="rij-knoppen" style="display:inline-flex;gap:3px;margin-left:6px">
                <button class="att-btn att-k-ja att-btn-uid-${g.userId} ${att==='ja'?'active-ja':''}" onclick="setAttFor(${g.userId},'ja')" style="font-size:10px;padding:2px 5px;border-radius:4px">Ja</button>
                <button class="att-btn att-k-nee att-btn-uid-${g.userId} ${att==='nee'?'active-nee':''}" onclick="setAttFor(${g.userId},'nee')" style="font-size:10px;padding:2px 5px;border-radius:4px">Nee</button>
                <button onclick="removeGuestFromAct(${g.userId})" style="font-size:10px;padding:2px 5px;border-radius:4px;background:var(--red-light,#fee2e2);color:var(--red);border:1px solid var(--red);cursor:pointer">✕</button>

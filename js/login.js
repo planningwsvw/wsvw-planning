@@ -1,6 +1,86 @@
 // ======= LOGIN =======
-// Inloggen met e-mailadres en een eenmalige code of inloglink (Supabase Auth).
-// Alleen wie een uitnodiging heeft gehad, kan inloggen.
+// Twee manieren van inloggen (Supabase Auth), op hetzelfde beginscherm:
+//  1. e-mailadres + wachtwoord
+//  2. e-mailadres + eenmalige code per mail
+// Alleen wie door de beheerder is toegevoegd, kan inloggen.
+
+// Welke manier staat voorop? Zet dit op 'code' zodra het mailen werkt.
+var LOGIN_STANDAARD = 'wachtwoord';
+var loginManier = LOGIN_STANDAARD;
+
+// Voegt het wachtwoordveld en de knoppen toe aan het bestaande inlogscherm.
+function bouwWachtwoordLogin() {
+  var email = document.getElementById('login-email');
+  var knopCode = document.getElementById('login-knop-code');
+  email.setAttribute('autocomplete', 'username');
+
+  var ww = document.createElement('input');
+  ww.type = 'password';
+  ww.id = 'login-wachtwoord';
+  ww.className = email.className;
+  ww.style.cssText = email.style.cssText;
+  ww.style.marginTop = '10px';
+  ww.placeholder = 'Wachtwoord';
+  ww.setAttribute('aria-label', 'Wachtwoord');
+  ww.setAttribute('autocomplete', 'current-password');
+  ww.addEventListener('keydown', function (e) { if (e.key === 'Enter') logInMetWachtwoord(); });
+  email.insertAdjacentElement('afterend', ww);
+
+  var knop = document.createElement('button');
+  knop.type = 'button';
+  knop.id = 'login-knop-wachtwoord';
+  knop.className = knopCode.className;
+  knop.style.cssText = knopCode.style.cssText;
+  knop.textContent = 'Inloggen';
+  knop.addEventListener('click', logInMetWachtwoord);
+  knopCode.insertAdjacentElement('beforebegin', knop);
+
+  var wissel = document.createElement('button');
+  wissel.type = 'button';
+  wissel.id = 'login-wissel';
+  wissel.style.cssText = 'display:block;margin:14px auto 0;background:none;border:0;padding:4px;color:inherit;font:inherit;text-decoration:underline;cursor:pointer';
+  wissel.addEventListener('click', function () {
+    kiesLoginManier(loginManier === 'wachtwoord' ? 'code' : 'wachtwoord');
+  });
+  knopCode.insertAdjacentElement('afterend', wissel);
+
+  kiesLoginManier(LOGIN_STANDAARD);
+}
+
+function kiesLoginManier(manier) {
+  loginManier = manier;
+  var metWw = manier === 'wachtwoord';
+  document.getElementById('login-wachtwoord').style.display = metWw ? '' : 'none';
+  document.getElementById('login-knop-wachtwoord').style.display = metWw ? '' : 'none';
+  document.getElementById('login-knop-code').style.display = metWw ? 'none' : '';
+  document.getElementById('login-wissel').textContent = metWw ? 'Liever een code per e-mail' : 'Inloggen met wachtwoord';
+  toonLoginFout('');
+}
+
+async function logInMetWachtwoord() {
+  var email = document.getElementById('login-email').value.trim().toLowerCase();
+  var veld = document.getElementById('login-wachtwoord');
+  toonLoginFout('');
+  document.getElementById('inactive-msg').classList.add('hidden');
+  if (!email || email.indexOf('@') < 1) { toonLoginFout('Vul een geldig e-mailadres in.'); return; }
+  if (!veld.value) { toonLoginFout('Vul je wachtwoord in.'); return; }
+  var knop = document.getElementById('login-knop-wachtwoord');
+  if (knop.disabled) return;
+  knop.disabled = true;
+  try {
+    var res = await sb.auth.signInWithPassword({ email: email, password: veld.value });
+    if (res.error) {
+      toonLoginFout(res.error.code === 'invalid_credentials' || /invalid login/i.test(res.error.message)
+        ? 'E-mailadres of wachtwoord klopt niet.'
+        : 'Inloggen lukte niet: ' + res.error.message);
+      return;
+    }
+    veld.value = '';
+    // startNaInloggen wordt aangeroepen via onAuthStateChange
+  } finally {
+    knop.disabled = false;
+  }
+}
 
 function toonLoginStap(stap) {
   document.getElementById('login-stap-email').classList.toggle('hidden', stap !== 'email');
@@ -80,7 +160,7 @@ async function startNaInloggen() {
 }
 
 // Oude naam uit de mockup blijft werken
-function doLogin() { vraagCodeAan(); }
+function doLogin() { if (loginManier === 'wachtwoord') logInMetWachtwoord(); else vraagCodeAan(); }
 
 async function doLogout() {
   await sb.auth.signOut();
@@ -89,9 +169,10 @@ async function doLogout() {
   document.getElementById('main-screen').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('login-code').value = '';
+  document.getElementById('login-wachtwoord').value = '';
   toonLoginStap('email');
 }
 
-document.getElementById('login-email').addEventListener('keydown', function (e) { if (e.key === 'Enter') vraagCodeAan(); });
+document.getElementById('login-email').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
 document.getElementById('login-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') controleerCode(); });
-
+bouwWachtwoordLogin();

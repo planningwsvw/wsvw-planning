@@ -170,3 +170,23 @@ function attCounts(act) {
   });
   return {yes, no, q: members.length - yes - no, total: members.length};
 }
+
+// Mag de ingelogde gebruiker aanwezigheid, gasten en ribtransport van dit team beheren?
+// (teammanager van het team, of basis admin; de database hanteert dezelfde regel)
+function beheertTeam(teamId) {
+  return isBasisAdmin(CU) || (isTM(CU) && (CU.managedTeams||[]).includes(teamId));
+}
+
+// Voor wie mag de ingelogde gebruiker zelf Ja / Nee invullen bij deze activiteit?
+// Teamlid: zichzelf. Ouder: zijn kinderen in dit team. Verleden: niet meer.
+function eigenAanwezigheidIds(act) {
+  if (isPastDate(act.startDate) && !isBasisAdmin(CU) && !isTM(CU)) return [];
+  if (isOuder(CU)) {
+    return (CU.linked||[]).filter(lid => {
+      var m = DB.users.find(x => x.id === lid);
+      return m && userWasInTeamOn(m, act.team, act.startDate) && m.status === 'actief';
+    });
+  }
+  if (isTeamlid(CU) && userWasInTeamOn(CU, act.team, act.startDate)) return [CU.id];
+  return [];
+}
